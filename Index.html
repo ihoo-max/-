@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3730a3" />
+  <title>카드 혜택 트래커</title>
+  <style>
+    :root {
+      --bg: #f5f6fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #3730a3;
+      --ok: #059669;
+      --warn: #d97706;
+      --line: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.ok { background: #d1fae5; color: #065f46; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .bar {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      background: var(--primary);
+      transition: width .25s ease;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+    }
+    input, select { width: 100%; background: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #eef2ff; color: var(--primary); }
+    button.danger { background: #fee2e2; color: #991b1b; }
+    button.sm { padding: 6px 10px; font-size: 12px; }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button { flex: 1; }
+    .tabs button.inactive { background: #e5e7eb; color: #374151; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>카드 혜택 트래커</h1>
+    <button class="secondary sm" id="resetBtn" type="button">초기화</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button id="tabHome" type="button">현황·결제</button>
+      <button id="tabRules" class="inactive" type="button">혜택 규칙 설정</button>
+    </div>
+
+    <section id="viewHome">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="muted">대상 카드</div>
+            <select id="cardSelect"></select>
+          </div>
+          <span id="perfBadge" class="badge ok">전월실적 충족</span>
+        </div>
+        <div style="margin-top: 10px;">
+          <div class="row">
+            <span class="muted">전월 실적 입력(원)</span>
+            <strong id="perfText">0원</strong>
+          </div>
+          <input id="prevSpendInput" type="number" step="10000" min="0" style="margin-top: 6px;" />
+        </div>
+      </div>
+
+      <div class="card" id="benefitsBox"></div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (혜택 자동 차감)</h3>
+        <div class="grid-2">
+          <div>
+            <label for="categorySelect">업종</label>
+            <select id="categorySelect"></select>
+          </div>
+          <div>
+            <label for="amountInput">결제 금액(원)</label>
+            <input id="amountInput" type="number" step="1000" min="1000" placeholder="예: 30000" />
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <label for="merchantInput">가맹점명</label>
+          <input id="merchantInput" type="text" placeholder="예: 온누리약국" />
+        </div>
+        <button id="addTxBtn" type="button" style="width: 100%; margin-top: 12px;">결제 기록 및 혜택 차감</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 15px;">최근 결제 내역</h3>
+        <div id="txList"></div>
+      </div>
+    </section>
+
+    <section id="viewRules" style="display: none;">
+      <div class="card">
+        <h3 style="margin: 0 0 10px; font-size: 15px;">새 혜택 규칙 추가</h3>
+        <div class="grid-2">
+          <div>
+            <label for="ruleCard">카드명</label>
+            <input id="ruleCard" type="text" placeholder="예: 생활혜택카드" />
+          </div>
+          <div>
+            <label for="ruleCat">업종</label>
+            <input id="ruleCat" type="text" placeholder="예: 병원·약국" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="ruleRate">할인율(%)</label>
+            <input id="ruleRate" type="number" min="1" max="100" value="10" />
+          </div>
+          <div>
+            <label for="ruleCap">월 할인 한도(원)</label>
+            <input id="ruleCap" type="number" step="1000" min="1000" value="10000" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="ruleMaxCount">월 횟수 제한(0=무제한)</label>
+            <input id="ruleMaxCount" type="number" min="0" value="3" />
+          </div>
+          <div>
+            <label for="ruleMinSpend">전월 실적 기준(원)</label>
+            <input id="ruleMinSpend" type="number" step="50000" min="0" value="300000" />
+          </div>
+        </div>
+        <button id="addRuleBtn" type="button" style="width: 100%; margin-top: 12px;">규칙 추가</button>
+      </div>
+      <div class="card" id="rulesList"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'card_benefit_tracker_v1';
+    const DEFAULT_STATE = {
+      selectedCard: '생활혜택카드',
+      prevSpendByCard: { '생활혜택카드': 420000 },
+      rules: [
+        { id: 'r1', card: '생활혜택카드', category: '병원·약국', rate: 10, cap: 10000, maxCount: 3, minSpend: 300000 },
+        { id: 'r2', card: '생활혜택카드', category: '배달앱', rate: 10, cap: 8000, maxCount: 2, minSpend: 300000 },
+        { id: 'r3', card: '생활혜택카드', category: '카페', rate: 20, cap: 5000, maxCount: 0, minSpend: 300000 }
+      ],
+      txs: []
+    };
+
+    let state = loadState();
+    const fmt = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : structuredClone(DEFAULT_STATE);
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getCards() {
+      const set = new Set(state.rules.map(r => r.card));
+      if (!set.size) set.add('기본카드');
+      return [...set];
+    }
+
+    function evaluateRule(rule, prevSpend, txs) {
+      const met = prevSpend >= rule.minSpend;
+      const matched = txs.filter(t => t.card === rule.card && t.category === rule.category);
+      let usedDiscount = 0;
+      for (const tx of matched) usedDiscount += tx.discount;
+      return {
+        met,
+        usedCount: matched.length,
+        usedDiscount: Math.min(usedDiscount, rule.cap),
+        remainingDiscount: Math.max(0, rule.cap - Math.min(usedDiscount, rule.cap))
+      };
+    }
+
+    function render() {
+      const cards = getCards();
+      if (!cards.includes(state.selectedCard)) state.selectedCard = cards[0];
+      const card = state.selectedCard;
+      const prevSpend = Number(state.prevSpendByCard[card] ?? 0);
+
+      const cardSelect = document.getElementById('cardSelect');
+      cardSelect.innerHTML = cards.map(c => `<option ${c === card ? 'selected' : ''}>${c}</option>`).join('');
+
+      const rules = state.rules.filter(r => r.card === card);
+      const minSpend = rules.length ? Math.min(...rules.map(r => r.minSpend)) : 0;
+      const perfMet = prevSpend >= minSpend;
+
+      document.getElementById('perfText').textContent = fmt(prevSpend);
+      document.getElementById('prevSpendInput').value = prevSpend;
+      const badge = document.getElementById('perfBadge');
+      badge.textContent = perfMet ? `전월실적 충족 (기준 ${fmt(minSpend)})` : `전월실적 미달 (기준 ${fmt(minSpend)})`;
+      badge.className = `badge ${perfMet ? 'ok' : 'warn'}`;
+
+      const catSelect = document.getElementById('categorySelect');
+      catSelect.innerHTML = rules.map(r => `<option value="${r.category}">${r.category} (${r.rate}%)</option>`).join('');
+
+      const benefitsBox = document.getElementById('benefitsBox');
+      if (!rules.length) {
+        benefitsBox.innerHTML = '<div class="muted">등록된 혜택 규칙이 없습니다. "혜택 규칙 설정" 탭에서 추가하세요.</div>';
+      } else {
+        benefitsBox.innerHTML = rules.map(r => {
+          const ev = evaluateRule(r, prevSpend, state.txs);
+          const pct = Math.min(100, Math.round((ev.usedDiscount / r.cap) * 100));
+          const countLabel = r.maxCount > 0 ? `${ev.usedCount}/${r.maxCount}회` : `${ev.usedCount}회(무제한)`;
+          return `
+            <div style="margin-bottom: 14px;">
+              <div class="row">
+                <strong>${r.category} (${r.rate}%)</strong>
+                <span class="muted">남은 한도 ${fmt(ev.remainingDiscount)} · ${countLabel}</span>
+              </div>
+              <div class="bar"><i style="width:${pct}%"></i></div>
+              <div class="muted">사용 ${fmt(ev.usedDiscount)} / 한도 ${fmt(r.cap)}${!ev.met ? ' · 전월실적 미달로 할인 0원 적용' : ''}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const cardTxs = state.txs.filter(t => t.card === card);
+      const txList = document.getElementById('txList');
+      txList.innerHTML = cardTxs.length ? cardTxs.map(t => `
+        <div class="tx-item">
+          <div>
+            <div><strong>${t.merchant || t.category}</strong> <span class="muted">· ${t.category}</span></div>
+            <div class="muted">결제 ${fmt(t.amount)} → 혜택 ${fmt(t.discount)} 차감</div>
+          </div>
+          <button class="danger sm" onclick="deleteTx('${t.id}')">삭제</button>
+        </div>
+      `).join('') : '<div class="muted">아직 결제 기록이 없습니다.</div>';
+
+      const rulesList = document.getElementById('rulesList');
+      rulesList.innerHTML = '<h3 style="margin:0 0 8px;font-size:15px;">등록된 규칙</h3>' + state.rules.map(r => `
+        <div class="tx-item">
+          <div>
+            <div><strong>[${r.card}] ${r.category}</strong> · ${r.rate}%</div>
+            <div class="muted">한도 ${fmt(r.cap)} · ${r.maxCount > 0 ? `월 ${r.maxCount}회` : '무제한'} · 실적 ${fmt(r.minSpend)}</div>
+          </div>
+          <button class="danger sm" onclick="deleteRule('${r.id}')">삭제</button>
+        </div>
+      `).join('');
+
+      saveState();
+    }
+
+    window.deleteTx = (id) => {
+      state.txs = state.txs.filter(t => t.id !== id);
+      render();
+    };
+    window.deleteRule = (id) => {
+      state.rules = state.rules.filter(r => r.id !== id);
+      render();
+    };
+
+    document.getElementById('cardSelect').addEventListener('change', (e) => {
+      state.selectedCard = e.target.value;
+      render();
+    });
+    document.getElementById('prevSpendInput').addEventListener('change', (e) => {
+      state.prevSpendByCard[state.selectedCard] = Math.max(0, Number(e.target.value || 0));
+      render();
+    });
+    document.getElementById('addTxBtn').addEventListener('click', () => {
+      const card = state.selectedCard;
+      const category = document.getElementById('categorySelect').value;
+      const amount = Number(document.getElementById('amountInput').value || 0);
+      const merchant = document.getElementById('merchantInput').value.trim();
+      const rule = state.rules.find(r => r.card === card && r.category === category);
+      if (!rule || amount <= 0) return alert('업종과 결제 금액을 확인하세요.');
+
+      const prevSpend = Number(state.prevSpendByCard[card] ?? 0);
+      const ev = evaluateRule(rule, prevSpend, state.txs);
+      let discount = 0;
+      const countOk = rule.maxCount === 0 || ev.usedCount < rule.maxCount;
+      if (ev.met && countOk && ev.remainingDiscount > 0) {
+        discount = Math.min(Math.round(amount * (rule.rate / 100)), ev.remainingDiscount);
+      }
+      state.txs.unshift({ id: String(Date.now()), card, category, merchant, amount, discount });
+      document.getElementById('amountInput').value = '';
+      document.getElementById('merchantInput').value = '';
+      render();
+    });
+    document.getElementById('addRuleBtn').addEventListener('click', () => {
+      const card = document.getElementById('ruleCard').value.trim() || '기본카드';
+      const category = document.getElementById('ruleCat').value.trim();
+      const rate = Math.max(1, Math.min(100, Number(document.getElementById('ruleRate').value || 10)));
+      const cap = Math.max(1000, Number(document.getElementById('ruleCap').value || 10000));
+      const maxCount = Math.max(0, Number(document.getElementById('ruleMaxCount').value || 0));
+      const minSpend = Math.max(0, Number(document.getElementById('ruleMinSpend').value || 0));
+      if (!category) return alert('업종을 입력하세요.');
+      state.rules.push({ id: 'r_' + Date.now(), card, category, rate, cap, maxCount, minSpend });
+      state.selectedCard = card;
+      document.getElementById('ruleCat').value = '';
+      render();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('모든 카드 규칙과 결제 내역을 초기화할까요?')) return;
+      state = structuredClone(DEFAULT_STATE);
+      render();
+    });
+
+    const tabHome = document.getElementById('tabHome');
+    const tabRules = document.getElementById('tabRules');
+    tabHome.addEventListener('click', () => {
+      document.getElementById('viewHome').style.display = '';
+      document.getElementById('viewRules').style.display = 'none';
+      tabHome.classList.remove('inactive');
+      tabRules.classList.add('inactive');
+    });
+    tabRules.addEventListener('click', () => {
+      document.getElementById('viewHome').style.display = 'none';
+      document.getElementById('viewRules').style.display = '';
+      tabRules.classList.remove('inactive');
+      tabHome.classList.add('inactive');
+    });
+
+    render();
+  </script>
+</body>
+</html>
