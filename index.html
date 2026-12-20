@@ -14,7 +14,9 @@
       --primary: #3730a3;
       --ok: #059669;
       --warn: #d97706;
+      --danger: #dc2626;
       --line: #e5e7eb;
+      --accent: #4f46e5;
     }
     * { box-sizing: border-box; }
     body {
@@ -52,6 +54,7 @@
     }
     .badge.ok { background: #d1fae5; color: #065f46; }
     .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.danger { background: #fee2e2; color: #991b1b; }
     .bar {
       width: 100%;
       height: 10px;
@@ -67,6 +70,15 @@
       transition: width .25s ease;
     }
     .muted { color: var(--muted); font-size: 13px; }
+    .exclusion-box {
+      background: #fef2f2;
+      border: 1px solid #fee2e2;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #991b1b;
+    }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
       font: inherit;
@@ -85,6 +97,7 @@
     }
     button.secondary { background: #eef2ff; color: var(--primary); }
     button.danger { background: #fee2e2; color: #991b1b; }
+    button.success { background: #d1fae5; color: #065f46; }
     button.sm { padding: 6px 10px; font-size: 12px; }
     .tx-item {
       display: flex;
@@ -98,6 +111,35 @@
     .tabs { display: flex; gap: 8px; }
     .tabs button { flex: 1; }
     .tabs button.inactive { background: #e5e7eb; color: #374151; }
+    
+    .search-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .search-result-item {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .checkbox-container input {
+      width: auto;
+    }
   </style>
 </head>
 <body>
@@ -109,9 +151,10 @@
   <div class="container">
     <div class="tabs">
       <button id="tabHome" type="button">현황·결제</button>
-      <button id="tabRules" class="inactive" type="button">혜택 규칙 설정</button>
+      <button id="tabRules" class="inactive" type="button">혜택 검색·설정</button>
     </div>
 
+    <!-- 현황 및 결제 화면 -->
     <section id="viewHome">
       <div class="card">
         <div class="row">
@@ -121,22 +164,33 @@
           </div>
           <span id="perfBadge" class="badge ok">전월실적 충족</span>
         </div>
+        
+        <!-- 실적 제외 안내 박스 -->
+        <div id="cardExclusionBox" class="exclusion-box">
+          ⚠️ <strong>실적 제외:</strong> 세금, 공과금, 아파트관리비, 상품권, 대학등록금 등
+        </div>
+
         <div style="margin-top: 10px;">
           <div class="row">
-            <span class="muted">전월 실적 입력(원)</span>
+            <span class="muted">이번 달 실적 인정 누적액</span>
             <strong id="perfText">0원</strong>
           </div>
-          <input id="prevSpendInput" type="number" step="10000" min="0" style="margin-top: 6px;" />
+          <div class="row" style="margin-top: 6px;">
+            <span class="muted">목표 실적 기준</span>
+            <span id="minSpendTarget" style="font-weight: bold;">300,000원</span>
+          </div>
+          <div class="bar" style="margin-top: 8px;"><i id="perfProgressBar" style="width: 0%;"></i></div>
         </div>
       </div>
 
       <div class="card" id="benefitsBox"></div>
 
+      <!-- 결제 추가 -->
       <div class="card">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (혜택 자동 차감)</h3>
+        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (실적 반영 및 혜택 차감)</h3>
         <div class="grid-2">
           <div>
-            <label for="categorySelect">업종</label>
+            <label for="categorySelect">업종/혜택</label>
             <select id="categorySelect"></select>
           </div>
           <div>
@@ -148,7 +202,14 @@
           <label for="merchantInput">가맹점명</label>
           <input id="merchantInput" type="text" placeholder="예: 온누리약국" />
         </div>
-        <button id="addTxBtn" type="button" style="width: 100%; margin-top: 12px;">결제 기록 및 혜택 차감</button>
+        
+        <!-- 실적 제외 여부 체크박스 -->
+        <label class="checkbox-container">
+          <input type="checkbox" id="excludeFromPerformance">
+          <span>⚠️ <strong>실적 제외 항목</strong> (공과금, 세금, 상품권, 관리비 등)</span>
+        </label>
+        
+        <button id="addTxBtn" type="button" style="width: 100%; margin-top: 12px;">결제 기록 추가</button>
       </div>
 
       <div class="card">
@@ -157,9 +218,19 @@
       </div>
     </section>
 
+    <!-- 혜택 검색 및 설정 화면 -->
     <section id="viewRules" style="display: none;">
+      <!-- 🔍 실시간 인기 카드 검색 -->
+      <div class="card search-box">
+        <h3 style="margin: 0 0 4px; font-size: 15px; color: var(--primary);">🔍 카드 검색 (실적 제외 항목 포함)</h3>
+        <p class="muted" style="margin: 0 0 10px; font-size: 12px;">카드 이름을 입력해 보세요. 혜택과 실적 제외 기준을 함께 불러옵니다.</p>
+        <input id="cardSearchInput" type="text" placeholder="예: Mr.Life, My WE:SH, taptap, ZERO, LOCA..." style="margin-bottom: 8px;" />
+        <div id="searchResults" style="max-height: 280px; overflow-y: auto;"></div>
+      </div>
+
+      <!-- 수동 규칙 추가 -->
       <div class="card">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">새 혜택 규칙 추가</h3>
+        <h3 style="margin: 0 0 10px; font-size: 15px;">새 혜택 직접 추가</h3>
         <div class="grid-2">
           <div>
             <label for="ruleCard">카드명</label>
@@ -190,21 +261,136 @@
             <input id="ruleMinSpend" type="number" step="50000" min="0" value="300000" />
           </div>
         </div>
+        <div style="margin-top: 10px;">
+          <label for="ruleExclusion">실적 제외 항목 메모</label>
+          <input id="ruleExclusion" type="text" placeholder="예: 세금, 공과금, 아파트관리비, 상품권" />
+        </div>
         <button id="addRuleBtn" type="button" style="width: 100%; margin-top: 12px;">규칙 추가</button>
       </div>
+
       <div class="card" id="rulesList"></div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = 'card_benefit_tracker_v1';
+    // 실제 국내 인기 카드 혜택 및 실적 제외 데이터베이스
+    const CARD_DATABASE = [
+      {
+        name: "신한카드 Mr.Life",
+        company: "신한카드",
+        exclusions: "⚠️ 할인받은 거래(해당 결제 건 전체), 공과금(전기/가스), 아파트관리비, 4대보험, 세금, 상품권/선불카드, 등록금",
+        rules: [
+          { category: "병원·약국", rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "편의점", rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "대형마트", rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "공과금(전기/도시가스)", rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "온라인쇼핑", rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "택시", rate: 10, cap: 5000, maxCount: 0, minSpend: 300000 }
+        ]
+      },
+      {
+        name: "KB국민 My WE:SH 카드",
+        company: "KB국민카드",
+        exclusions: "⚠️ KB국민 My WE:SH 할인받은 이용금액 전체, 세금, 공과금, 아파트관리비, 대학등록금, 상품권, 대중교통",
+        rules: [
+          { category: "배달·음식점", rate: 10, cap: 5000, maxCount: 0, minSpend: 400000 },
+          { category: "편의점", rate: 10, cap: 5000, maxCount: 0, minSpend: 400000 },
+          { category: "통신요금", rate: 10, cap: 5000, maxCount: 0, minSpend: 400000 },
+          { category: "대중교통·택시", rate: 10, cap: 5000, maxCount: 0, minSpend: 400000 },
+          { category: "영화·OTT", rate: 30, cap: 5000, maxCount: 0, minSpend: 400000 }
+        ]
+      },
+      {
+        name: "삼성카드 taptap O",
+        company: "삼성카드",
+        exclusions: "⚠️ taptap O 할인받은 일시불/할부 전체, 세금, 공과금, 아파트관리비, 대학등록금, 상품권/선불카드, 대중교통",
+        rules: [
+          { category: "스타벅스·카페", rate: 50, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "쇼핑(오픈마켓/소셜)", rate: 7, cap: 5000, maxCount: 0, minSpend: 300000 },
+          { category: "대중교통·택시", rate: 10, cap: 5000, maxCount: 0, minSpend: 300000 },
+          { category: "통신요금", rate: 10, cap: 5000, maxCount: 0, minSpend: 300000 },
+          { category: "영화(CGV/롯데시네마)", rate: 40, cap: 5000, maxCount: 0, minSpend: 300000 }
+        ]
+      },
+      {
+        name: "현대카드 ZERO Edition3 (할인형)",
+        company: "현대카드",
+        exclusions: "⚠️ 세금, 공과금, 아파트관리비, 대학등록금, 상품권/선불카드 충전, 고속버스/철도, 무이자할부 이용금액",
+        rules: [
+          { category: "모든 가맹점 기본할인", rate: 0.7, cap: 100000, maxCount: 0, minSpend: 0 },
+          { category: "대형마트·편의점", rate: 1.5, cap: 30000, maxCount: 0, minSpend: 0 },
+          { category: "대중교통·택시", rate: 1.5, cap: 20000, maxCount: 0, minSpend: 0 },
+          { category: "음식점·카페", rate: 1.5, cap: 30000, maxCount: 0, minSpend: 0 }
+        ]
+      },
+      {
+        name: "롯데 LOCA 365 카드",
+        company: "롯데카드",
+        exclusions: "⚠️ LOCA 365 할인 혜택받은 매출 전체, 세금, 공과금, 대학등록금, 상품권, 대중교통, 아파트관리비",
+        rules: [
+          { category: "아파트관리비", rate: 10, cap: 5000, maxCount: 1, minSpend: 500000 },
+          { category: "이동통신", rate: 10, cap: 5000, maxCount: 1, minSpend: 500000 },
+          { category: "대중교통", rate: 10, cap: 5000, maxCount: 0, minSpend: 500000 },
+          { category: "배달앱", rate: 10, cap: 5000, maxCount: 0, minSpend: 500000 },
+          { category: "병원·약국", rate: 10, cap: 5000, maxCount: 0, minSpend: 500000 },
+          { category: "보험료", rate: 10, cap: 5000, maxCount: 1, minSpend: 500000 }
+        ]
+      },
+      {
+        name: "신한카드 Deep Dream",
+        company: "신한카드",
+        exclusions: "⚠️ 세금, 지방세, 공과금, 아파트관리비, 대학등록금, 상품권, 선불카드 충전, 연수원비",
+        rules: [
+          { category: "모든가맹점 기본적립", rate: 0.7, cap: 50000, maxCount: 0, minSpend: 0 },
+          { category: "마트·편의점 (드림)", rate: 2.1, cap: 30000, maxCount: 0, minSpend: 300000 },
+          { category: "카페·영화 (드림)", rate: 2.1, cap: 20000, maxCount: 0, minSpend: 300000 },
+          { category: "통신요금 (드림)", rate: 2.1, cap: 10000, maxCount: 0, minSpend: 300000 }
+        ]
+      },
+      {
+        name: "우리카드 카드의정석 EVERY 1",
+        company: "우리카드",
+        exclusions: "⚠️ 세금, 공과금, 아파트관리비, 대학등록금, 상품권/선불카드 충전, 대중교통, 무이자할부 매출",
+        rules: [
+          { category: "모든 가맹점 기본", rate: 1, cap: 50000, maxCount: 0, minSpend: 0 },
+          { category: "온라인 쇼핑", rate: 2, cap: 20000, maxCount: 0, minSpend: 400000 },
+          { category: "대형마트·편의점", rate: 1.5, cap: 15000, maxCount: 0, minSpend: 400000 },
+          { category: "카페·디저트", rate: 5, cap: 10000, maxCount: 0, minSpend: 400000 }
+        ]
+      },
+      {
+        name: "하나카드 1Q Daily+",
+        company: "하나카드",
+        exclusions: "⚠️ 세금, 공과금, 아파트관리비, 대학등록금, 상품권/선불카드, 고속버스, 무이자할부 매출",
+        rules: [
+          { category: "모든가맹점 적립", rate: 1, cap: 30000, maxCount: 0, minSpend: 300000 },
+          { category: "온라인 쇼핑", rate: 5, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "통신·대중교통", rate: 5, cap: 10000, maxCount: 0, minSpend: 300000 },
+          { category: "주유(SK에너지)", rate: 5, cap: 15000, maxCount: 0, minSpend: 300000 }
+        ]
+      },
+      {
+        name: "KB국민 노리2 체크카드",
+        company: "KB국민카드",
+        exclusions: "⚠️ 할인받은 이용금액, 세금, 공과금, 아파트관리비, 대학등록금, 상품권, 교통요금",
+        rules: [
+          { category: "스타벅스·카페", rate: 10, cap: 3000, maxCount: 0, minSpend: 200000 },
+          { category: "편의점(GS25/CU)", rate: 5, cap: 2000, maxCount: 0, minSpend: 200000 },
+          { category: "배달앱(배민/요기요)", rate: 5, cap: 2000, maxCount: 0, minSpend: 200000 },
+          { category: "대중교통", rate: 10, cap: 2000, maxCount: 0, minSpend: 200000 },
+          { category: "CGV 영화", rate: 20, cap: 4000, maxCount: 0, minSpend: 200000 }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'card_benefit_tracker_v3';
     const DEFAULT_STATE = {
-      selectedCard: '생활혜택카드',
-      prevSpendByCard: { '생활혜택카드': 420000 },
+      selectedCard: '신한카드 Mr.Life',
+      exclusionsByCard: { '신한카드 Mr.Life': "⚠️ 할인받은 거래(해당 결제 건 전체), 공과금(전기/가스), 아파트관리비, 4대보험, 세금, 상품권/선불카드, 등록금" },
       rules: [
-        { id: 'r1', card: '생활혜택카드', category: '병원·약국', rate: 10, cap: 10000, maxCount: 3, minSpend: 300000 },
-        { id: 'r2', card: '생활혜택카드', category: '배달앱', rate: 10, cap: 8000, maxCount: 2, minSpend: 300000 },
-        { id: 'r3', card: '생활혜택카드', category: '카페', rate: 20, cap: 5000, maxCount: 0, minSpend: 300000 }
+        { id: 'r1', card: '신한카드 Mr.Life', category: '병원·약국', rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+        { id: 'r2', card: '신한카드 Mr.Life', category: '편의점', rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 },
+        { id: 'r3', card: '신한카드 Mr.Life', category: '대형마트', rate: 10, cap: 10000, maxCount: 0, minSpend: 300000 }
       ],
       txs: []
     };
@@ -247,19 +433,30 @@
       const cards = getCards();
       if (!cards.includes(state.selectedCard)) state.selectedCard = cards[0];
       const card = state.selectedCard;
-      const prevSpend = Number(state.prevSpendByCard[card] ?? 0);
+
+      // 실적 인정 결제 금액 합산 (excludeFromPerformance가 true가 아닌 건들)
+      const validTxs = state.txs.filter(t => t.card === card && !t.isExcluded);
+      const calculatedSpend = validTxs.reduce((sum, t) => sum + t.amount, 0);
 
       const cardSelect = document.getElementById('cardSelect');
       cardSelect.innerHTML = cards.map(c => `<option ${c === card ? 'selected' : ''}>${c}</option>`).join('');
 
-      const rules = state.rules.filter(r => r.card === card);
-      const minSpend = rules.length ? Math.min(...rules.map(r => r.minSpend)) : 0;
-      const perfMet = prevSpend >= minSpend;
+      // 실적 제외 안내 표시
+      const excText = state.exclusionsByCard[card] || "⚠️ 세금, 공과금, 아파트관리비, 상품권 등은 실적에서 제외될 수 있습니다.";
+      document.getElementById('cardExclusionBox').innerHTML = excText;
 
-      document.getElementById('perfText').textContent = fmt(prevSpend);
-      document.getElementById('prevSpendInput').value = prevSpend;
+      const rules = state.rules.filter(r => r.card === card);
+      const minSpendTarget = rules.length ? Math.min(...rules.map(r => r.minSpend)) : 0;
+      const perfMet = calculatedSpend >= minSpendTarget;
+
+      document.getElementById('perfText').textContent = fmt(calculatedSpend);
+      document.getElementById('minSpendTarget').textContent = fmt(minSpendTarget);
+      
+      const perfPct = minSpendTarget > 0 ? Math.min(100, Math.round((calculatedSpend / minSpendTarget) * 100)) : 100;
+      document.getElementById('perfProgressBar').style.width = perfPct + '%';
+
       const badge = document.getElementById('perfBadge');
-      badge.textContent = perfMet ? `전월실적 충족 (기준 ${fmt(minSpend)})` : `전월실적 미달 (기준 ${fmt(minSpend)})`;
+      badge.textContent = perfMet ? `전월실적 충족` : `실적 미달 (${perfPct}%)`;
       badge.className = `badge ${perfMet ? 'ok' : 'warn'}`;
 
       const catSelect = document.getElementById('categorySelect');
@@ -267,10 +464,10 @@
 
       const benefitsBox = document.getElementById('benefitsBox');
       if (!rules.length) {
-        benefitsBox.innerHTML = '<div class="muted">등록된 혜택 규칙이 없습니다. "혜택 규칙 설정" 탭에서 추가하세요.</div>';
+        benefitsBox.innerHTML = '<div class="muted">등록된 혜택 규칙이 없습니다. "혜택 검색·설정" 탭에서 추가하세요.</div>';
       } else {
         benefitsBox.innerHTML = rules.map(r => {
-          const ev = evaluateRule(r, prevSpend, state.txs);
+          const ev = evaluateRule(r, calculatedSpend, state.txs);
           const pct = Math.min(100, Math.round((ev.usedDiscount / r.cap) * 100));
           const countLabel = r.maxCount > 0 ? `${ev.usedCount}/${r.maxCount}회` : `${ev.usedCount}회(무제한)`;
           return `
@@ -280,7 +477,7 @@
                 <span class="muted">남은 한도 ${fmt(ev.remainingDiscount)} · ${countLabel}</span>
               </div>
               <div class="bar"><i style="width:${pct}%"></i></div>
-              <div class="muted">사용 ${fmt(ev.usedDiscount)} / 한도 ${fmt(r.cap)}${!ev.met ? ' · 전월실적 미달로 할인 0원 적용' : ''}</div>
+              <div class="muted">사용 ${fmt(ev.usedDiscount)} / 한도 ${fmt(r.cap)}${!ev.met ? ' · 전월실적 미달로 혜택 미적용' : ''}</div>
             </div>
           `;
         }).join('');
@@ -291,15 +488,19 @@
       txList.innerHTML = cardTxs.length ? cardTxs.map(t => `
         <div class="tx-item">
           <div>
-            <div><strong>${t.merchant || t.category}</strong> <span class="muted">· ${t.category}</span></div>
-            <div class="muted">결제 ${fmt(t.amount)} → 혜택 ${fmt(t.discount)} 차감</div>
+            <div>
+              <strong>${t.merchant || t.category}</strong> 
+              <span class="muted">· ${t.category}</span>
+              ${t.isExcluded ? '<span class="badge danger" style="padding: 1px 5px; font-size:10px;">실적제외</span>' : ''}
+            </div>
+            <div class="muted">결제 ${fmt(t.amount)} → 혜택 ${fmt(t.discount)} 차감 ${t.isExcluded ? '(실적 미반영)' : '(실적 반영)'}</div>
           </div>
           <button class="danger sm" onclick="deleteTx('${t.id}')">삭제</button>
         </div>
       `).join('') : '<div class="muted">아직 결제 기록이 없습니다.</div>';
 
       const rulesList = document.getElementById('rulesList');
-      rulesList.innerHTML = '<h3 style="margin:0 0 8px;font-size:15px;">등록된 규칙</h3>' + state.rules.map(r => `
+      rulesList.innerHTML = '<h3 style="margin:0 0 8px;font-size:15px;">등록된 내 카드 및 규칙</h3>' + state.rules.map(r => `
         <div class="tx-item">
           <div>
             <div><strong>[${r.card}] ${r.category}</strong> · ${r.rate}%</div>
@@ -311,6 +512,70 @@
 
       saveState();
     }
+
+    const cardSearchInput = document.getElementById('cardSearchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    function searchCards() {
+      const q = cardSearchInput.value.toLowerCase().trim();
+      if (!q) {
+        searchResults.innerHTML = '';
+        return;
+      }
+      const matches = CARD_DATABASE.filter(c => c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q));
+      if (!matches.length) {
+        searchResults.innerHTML = '<div class="muted" style="padding: 10px;">검색 결과가 없습니다.</div>';
+        return;
+      }
+      searchResults.innerHTML = matches.map(c => `
+        <div class="search-result-item">
+          <div>
+            <strong style="color: var(--primary); font-size: 15px;">${c.name}</strong>
+            <div style="font-size: 12px; color: #b91c1c; background: #fef2f2; border: 1px solid #fee2e2; border-radius: 6px; padding: 6px; margin: 6px 0;">
+              <strong>실적 제외 항목:</strong> ${c.exclusions}
+            </div>
+            <div class="muted" style="font-size: 12px;">
+              <strong>혜택:</strong> ${c.rules.map(r => `${r.category}(${r.rate}%)`).join(', ')}
+            </div>
+          </div>
+          <button class="success sm" onclick="importCard('${c.name}')" style="align-self: flex-end; margin-top: 4px;">이 카드 등록</button>
+        </div>
+      `).join('');
+    }
+
+    window.importCard = (cardName) => {
+      const cardData = CARD_DATABASE.find(c => c.name === cardName);
+      if (!cardData) return;
+
+      if (state.rules.some(r => r.card === cardName)) {
+        if (!confirm(`'${cardName}'이 이미 등록되어 있습니다. 혜택을 덮어씌울까요?`)) return;
+        state.rules = state.rules.filter(r => r.card !== cardName);
+      }
+
+      cardData.rules.forEach((r, idx) => {
+        state.rules.push({
+          id: `rule_auto_${Date.now()}_${idx}`,
+          card: cardName,
+          category: r.category,
+          rate: r.rate,
+          cap: r.cap,
+          maxCount: r.maxCount,
+          minSpend: r.minSpend
+        });
+      });
+
+      state.exclusionsByCard[cardName] = cardData.exclusions;
+      state.selectedCard = cardName;
+
+      alert(`'${cardName}'이 등록되었습니다!\n\n※ 실적 제외 항목: ${cardData.exclusions}`);
+      cardSearchInput.value = '';
+      searchResults.innerHTML = '';
+      
+      document.getElementById('tabHome').click();
+      render();
+    };
+
+    cardSearchInput.addEventListener('input', searchCards);
 
     window.deleteTx = (id) => {
       state.txs = state.txs.filter(t => t.id !== id);
@@ -325,28 +590,28 @@
       state.selectedCard = e.target.value;
       render();
     });
-    document.getElementById('prevSpendInput').addEventListener('change', (e) => {
-      state.prevSpendByCard[state.selectedCard] = Math.max(0, Number(e.target.value || 0));
-      render();
-    });
     document.getElementById('addTxBtn').addEventListener('click', () => {
       const card = state.selectedCard;
       const category = document.getElementById('categorySelect').value;
       const amount = Number(document.getElementById('amountInput').value || 0);
       const merchant = document.getElementById('merchantInput').value.trim();
+      const isExcluded = document.getElementById('excludeFromPerformance').checked;
       const rule = state.rules.find(r => r.card === card && r.category === category);
       if (!rule || amount <= 0) return alert('업종과 결제 금액을 확인하세요.');
 
-      const prevSpend = Number(state.prevSpendByCard[card] ?? 0);
-      const ev = evaluateRule(rule, prevSpend, state.txs);
+      const validTxs = state.txs.filter(t => t.card === card && !t.isExcluded);
+      const calculatedSpend = validTxs.reduce((sum, t) => sum + t.amount, 0);
+
+      const ev = evaluateRule(rule, calculatedSpend, state.txs);
       let discount = 0;
       const countOk = rule.maxCount === 0 || ev.usedCount < rule.maxCount;
       if (ev.met && countOk && ev.remainingDiscount > 0) {
         discount = Math.min(Math.round(amount * (rule.rate / 100)), ev.remainingDiscount);
       }
-      state.txs.unshift({ id: String(Date.now()), card, category, merchant, amount, discount });
+      state.txs.unshift({ id: String(Date.now()), card, category, merchant, amount, discount, isExcluded });
       document.getElementById('amountInput').value = '';
       document.getElementById('merchantInput').value = '';
+      document.getElementById('excludeFromPerformance').checked = false;
       render();
     });
     document.getElementById('addRuleBtn').addEventListener('click', () => {
@@ -356,10 +621,15 @@
       const cap = Math.max(1000, Number(document.getElementById('ruleCap').value || 10000));
       const maxCount = Math.max(0, Number(document.getElementById('ruleMaxCount').value || 0));
       const minSpend = Math.max(0, Number(document.getElementById('ruleMinSpend').value || 0));
+      const exclusionNote = document.getElementById('ruleExclusion').value.trim();
       if (!category) return alert('업종을 입력하세요.');
       state.rules.push({ id: 'r_' + Date.now(), card, category, rate, cap, maxCount, minSpend });
+      if (exclusionNote) {
+        state.exclusionsByCard[card] = "⚠️ " + exclusionNote;
+      }
       state.selectedCard = card;
       document.getElementById('ruleCat').value = '';
+      document.getElementById('ruleExclusion').value = '';
       render();
     });
     document.getElementById('resetBtn').addEventListener('click', () => {
