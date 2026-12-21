@@ -16,14 +16,17 @@
       --warn: #d97706;
       --danger: #dc2626;
       --line: #e5e7eb;
+      --fs-scale: 1.05;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+      font-size: calc(16px * var(--fs-scale));
+      line-height: 1.45;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 48px;
+      padding-bottom: 56px;
     }
     header {
       position: sticky;
@@ -31,21 +34,37 @@
       z-index: 10;
       background: var(--primary);
       color: #fff;
-      padding: 16px;
+      padding: 14px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    header h1 { margin: 0; font-size: 18px; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    header h1 { margin: 0; font-size: calc(18px * var(--fs-scale)); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .slot-pill {
-      font-size: 12px;
+      font-size: calc(12px * var(--fs-scale));
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 999px;
       background: rgba(255,255,255,0.18);
     }
+    .fs-group {
+      display: inline-flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .fs-btn {
+      background: transparent;
+      color: #fff;
+      border-radius: 0;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .fs-btn.active { background: #fff; color: var(--primary); }
     .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
     .card {
       background: var(--card);
@@ -63,18 +82,20 @@
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 10px 12px;
+      flex-wrap: wrap;
     }
     .month-label {
-      font-size: 15px;
+      font-size: calc(15px * var(--fs-scale));
       font-weight: 700;
       color: var(--primary);
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .badge {
-      font-size: 12px;
-      padding: 4px 8px;
+      font-size: calc(12px * var(--fs-scale));
+      padding: 4px 9px;
       border-radius: 999px;
       font-weight: 600;
     }
@@ -84,7 +105,7 @@
     .badge.info { background: #e0e7ff; color: #3730a3; }
     .bar {
       width: 100%;
-      height: 10px;
+      height: 11px;
       background: #e5e7eb;
       border-radius: 999px;
       overflow: hidden;
@@ -98,14 +119,14 @@
     }
     .bar.ok > i { background: var(--ok); }
     .bar.warn > i { background: var(--warn); }
-    .muted { color: var(--muted); font-size: 13px; }
+    .muted { color: var(--muted); font-size: calc(13px * var(--fs-scale)); }
     .exclusion-box {
       background: #fef2f2;
       border: 1px solid #fee2e2;
       border-radius: 8px;
       padding: 10px;
       margin-top: 10px;
-      font-size: 12px;
+      font-size: calc(12px * var(--fs-scale));
       color: #991b1b;
     }
     .edit-banner {
@@ -114,21 +135,22 @@
       color: #3730a3;
       border-radius: 10px;
       padding: 8px 12px;
-      font-size: 12px;
+      font-size: calc(12px * var(--fs-scale));
       font-weight: 600;
       margin-bottom: 10px;
       display: none;
     }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    h3 { font-size: calc(15px * var(--fs-scale)); }
+    label { display: block; font-size: calc(12px * var(--fs-scale)); color: var(--muted); margin-bottom: 4px; }
     input, select, button {
       font: inherit;
       border-radius: 10px;
       border: 1px solid var(--line);
-      padding: 10px 12px;
+      padding: 11px 12px;
     }
-    input, select { width: 100%; background: #fff; }
-    input[type="month"] { width: auto; padding: 6px 10px; font-size: 13px; }
-    input[type="color"] { padding: 4px; height: 42px; }
+    input, select { width: 100%; background: #fff; font-size: calc(15px * var(--fs-scale)); }
+    input[type="month"] { width: auto; padding: 6px 10px; font-size: calc(13px * var(--fs-scale)); }
+    input[type="color"] { padding: 4px; height: 44px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
     .tier-row {
@@ -155,13 +177,13 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary { background: #eef2ff; color: var(--primary); }
     button.danger { background: #fee2e2; color: #991b1b; }
-    button.sm { padding: 6px 10px; font-size: 12px; }
+    button.sm { padding: 7px 11px; font-size: calc(12px * var(--fs-scale)); }
     .btn-group { display: flex; gap: 6px; flex-shrink: 0; }
     .tx-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 0;
+      padding: 11px 0;
       border-bottom: 1px solid var(--line);
       gap: 8px;
     }
@@ -177,11 +199,11 @@
       padding-bottom: 6px;
     }
     .mini-card {
-      flex: 0 0 112px;
+      flex: 0 0 128px;
       background: #fff;
       border: 1.5px solid var(--line);
       border-radius: 12px;
-      padding: 8px 6px;
+      padding: 9px 7px;
       text-align: center;
       cursor: pointer;
       display: flex;
@@ -194,29 +216,29 @@
       background: #eef2ff;
     }
     .mini-card .swatch {
-      width: 34px;
+      width: 36px;
       height: 22px;
       border-radius: 4px;
     }
     .mini-card .name {
-      font-size: 11px;
+      font-size: calc(12px * var(--fs-scale));
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
     }
-    .mini-card .amt { font-size: 12px; font-weight: 700; }
-    .mini-card .st { font-size: 10px; font-weight: 600; }
+    .mini-card .amt { font-size: calc(13px * var(--fs-scale)); font-weight: 700; }
+    .mini-card .st { font-size: calc(11px * var(--fs-scale)); font-weight: 600; }
     .mini-card .st.ok { color: var(--ok); }
     .mini-card .st.warn { color: var(--danger); }
 
     .checkbox-container {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      margin-top: 8px;
+      gap: 8px;
+      font-size: calc(13px * var(--fs-scale));
+      margin-top: 10px;
       cursor: pointer;
     }
     .checkbox-container input { width: auto; }
@@ -229,10 +251,10 @@
       background: #fcfcff;
     }
     .pool-card:last-child { margin-bottom: 0; }
-    .tier-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tier-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .tier-chip {
-      font-size: 11px;
-      padding: 2px 6px;
+      font-size: calc(11px * var(--fs-scale));
+      padding: 3px 7px;
       border-radius: 6px;
       background: #f3f4f6;
       color: #4b5563;
@@ -248,6 +270,11 @@
   <header>
     <h1>카드 혜택 트래커</h1>
     <div class="header-actions">
+      <div class="fs-group" role="group" aria-label="글자 크기">
+        <button type="button" class="fs-btn" data-scale="0.95" id="fsSmall">가-</button>
+        <button type="button" class="fs-btn active" data-scale="1.05" id="fsNormal">가</button>
+        <button type="button" class="fs-btn" data-scale="1.2" id="fsLarge">가+</button>
+      </div>
       <span class="slot-pill" id="slotCounter">카드 0/10</span>
       <button class="secondary sm" id="resetBtn" type="button">초기화</button>
     </div>
@@ -275,7 +302,7 @@
         <div class="row">
           <div>
             <div class="muted">선택된 카드 (<span id="homeMonthLabel">2026-12</span>)</div>
-            <strong id="selectedCardTitle" style="font-size: 16px;">등록된 카드 없음</strong>
+            <strong id="selectedCardTitle" style="font-size: calc(17px * var(--fs-scale));">등록된 카드 없음</strong>
           </div>
           <span id="perfBadge" class="badge warn">미등록</span>
         </div>
@@ -299,14 +326,14 @@
             <span id="minSpendTarget" style="font-weight: bold;">0원</span>
           </div>
           <div class="bar warn" id="perfBarWrap" style="margin-top: 8px;"><i id="perfProgressBar" style="width: 0%;"></i></div>
-          <div class="muted" id="perfDiffText" style="font-size: 12px;"></div>
+          <div class="muted" id="perfDiffText"></div>
         </div>
       </div>
 
       <div class="card" id="benefitsBox"></div>
 
       <div class="card" id="txFormCard">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (월별 통합 한도 차감)</h3>
+        <h3 style="margin: 0 0 10px;">결제 추가 (월별 통합 한도 차감)</h3>
         <div class="grid-2">
           <div>
             <label for="txMonthInput">결제월</label>
@@ -336,7 +363,7 @@
 
       <div class="card">
         <div class="row" style="margin-bottom: 6px;">
-          <h3 style="margin: 0; font-size: 15px;"><span id="txListMonthLabel">2026-12</span> 결제 내역</h3>
+          <h3 style="margin: 0;"><span id="txListMonthLabel">2026-12</span> 결제 내역</h3>
           <span class="muted" id="txMonthSummary">0건 · 혜택 0원</span>
         </div>
         <div id="txList"></div>
@@ -346,7 +373,7 @@
     <section id="viewRules" style="display: none;">
       <div class="card">
         <div class="row" style="margin-bottom: 8px;">
-          <h3 style="margin: 0; font-size: 15px;">1. 새 카드 등록 (최대 10개)</h3>
+          <h3 style="margin: 0;">1. 새 카드 등록 (최대 10개)</h3>
           <span class="muted" id="cardCountHint">0 / 10개 사용 중</span>
         </div>
         <div class="grid-3">
@@ -377,8 +404,8 @@
       <div class="card" id="cardsList"></div>
 
       <div class="card">
-        <h3 style="margin: 0 0 6px; font-size: 15px;">2. 통합 할인 한도 그룹 만들기</h3>
-        <div class="muted" style="font-size: 12px; margin-bottom: 10px;">
+        <h3 style="margin: 0 0 6px;">2. 통합 할인 한도 그룹 만들기</h3>
+        <div class="muted" style="margin-bottom: 10px;">
           학원·병원·약국처럼 한도를 공유하는 영역과 전월 실적 구간별 통합 월 한도를 설정합니다.
         </div>
         <div class="grid-2">
@@ -393,7 +420,7 @@
         </div>
         <div class="tier-box">
           <div class="row">
-            <strong style="font-size: 13px;">실적 구간별 통합 월 한도</strong>
+            <strong>실적 구간별 통합 월 한도</strong>
             <button type="button" class="secondary sm" id="addPoolTierBtn">+ 구간 추가</button>
           </div>
           <div id="poolTierRows"></div>
@@ -404,7 +431,7 @@
       <div class="card" id="poolsList"></div>
 
       <div class="card" id="ruleFormCard">
-        <h3 id="ruleFormTitle" style="margin: 0 0 6px; font-size: 15px;">3. 세부 업종 규칙 추가 (실적 구간별 할인율)</h3>
+        <h3 id="ruleFormTitle" style="margin: 0 0 6px;">3. 세부 업종 규칙 추가 (실적 구간별 할인율)</h3>
         <div id="ruleEditBanner" class="edit-banner"></div>
         <div class="grid-2">
           <div>
@@ -422,10 +449,10 @@
         </div>
         <div class="tier-box">
           <div class="row">
-            <strong style="font-size: 13px;">실적 구간별 할인/적립률</strong>
+            <strong>실적 구간별 할인/적립률</strong>
             <button type="button" class="secondary sm" id="addRuleTierBtn">+ 구간 추가</button>
           </div>
-          <div class="muted" style="font-size: 11px; margin-top: 4px;">
+          <div class="muted" style="margin-top: 4px;">
             예: 300,000원↑ 5% · 700,000원↑ 10%
           </div>
           <div id="ruleTierRows"></div>
@@ -457,6 +484,7 @@
     function defaultState() {
       return {
         activeMonth: DEFAULT_MONTH,
+        fontScale: 1.05,
         selectedCardId: null,
         cards: [],
         pools: [],
@@ -467,6 +495,16 @@
 
     let state = loadState();
     const fmt = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
+
+    function applyFontScale(scale) {
+      const s = Number(scale) || 1.05;
+      state.fontScale = s;
+      document.documentElement.style.setProperty('--fs-scale', String(s));
+      document.querySelectorAll('.fs-btn').forEach(btn => {
+        btn.classList.toggle('active', Math.abs(Number(btn.dataset.scale) - s) < 0.02);
+      });
+      saveState();
+    }
 
     function normalizeRateTiers(rule) {
       if (Array.isArray(rule.rateTiers) && rule.rateTiers.length) {
@@ -487,6 +525,7 @@
         const parsed = JSON.parse(raw);
         return {
           activeMonth: parsed.activeMonth || DEFAULT_MONTH,
+          fontScale: Number(parsed.fontScale) || 1.05,
           selectedCardId: parsed.selectedCardId ?? null,
           cards: Array.isArray(parsed.cards)
             ? parsed.cards.slice(0, MAX_CARDS).map(c => ({
@@ -586,7 +625,7 @@
           <label>통합 월 한도(원)</label>
           <input type="number" class="pool-tier-cap" step="1000" min="0" value="${cap}" />
         </div>
-        <button type="button" class="danger sm pool-tier-del" style="height:40px;">삭제</button>
+        <button type="button" class="danger sm pool-tier-del" style="height:42px;">삭제</button>
       `;
       row.querySelector('.pool-tier-del').addEventListener('click', () => {
         if (poolTierRows.children.length <= 1) return alert('최소 1개 구간은 있어야 합니다.');
@@ -621,7 +660,7 @@
           <label>할인/적립률(%)</label>
           <input type="number" class="rule-tier-rate" step="0.1" min="0.1" max="100" value="${rate}" />
         </div>
-        <button type="button" class="danger sm rule-tier-del" style="height:40px;">삭제</button>
+        <button type="button" class="danger sm rule-tier-del" style="height:42px;">삭제</button>
       `;
       row.querySelector('.rule-tier-del').addEventListener('click', () => {
         if (ruleTierRows.children.length <= 1) return alert('최소 1개 구간은 있어야 합니다.');
@@ -790,7 +829,7 @@
         catSelect.innerHTML = ruleOptions.join('');
 
         benefitsBox.innerHTML = cardPools.length
-          ? `<h3 style="margin:0 0 10px;font-size:15px;">${month} 통합 할인 한도 현황</h3>` + cardPools.map(p => {
+          ? `<h3 style="margin:0 0 10px;">${month} 통합 할인 한도 현황</h3>` + cardPools.map(p => {
               const usage = getPoolUsage(p, prevSpend, monthTxs);
               const barPct = usage.cap > 0 ? Math.min(100, Math.round((usage.usedDiscount / usage.cap) * 100)) : 0;
               const members = cardRules.filter(r => r.poolId === p.id);
@@ -802,7 +841,7 @@
                     const rateText = rateInfo.active ? `${rateInfo.active.rate}%` : '미달';
                     return `<span class="tier-chip ${rateInfo.active ? 'active' : ''}">${escapeHtml(r.category)} ${rateText} (${cntText})</span>`;
                   }).join('')
-                : '<span class="muted" style="font-size:11px;">연결된 세부 업종 없음</span>';
+                : '<span class="muted">연결된 세부 업종 없음</span>';
               const tierChips = usage.tiers.map(t => {
                 const isAct = usage.active && usage.active.minSpend === t.minSpend;
                 return `<span class="tier-chip ${isAct ? 'active' : ''}">${fmt(t.minSpend)}↑ 한도 ${fmt(t.cap)}</span>`;
@@ -817,7 +856,7 @@
                   </div>
                   <div class="muted" style="margin-top:4px;">남은 통합 한도 <strong>${fmt(usage.remainingDiscount)}</strong> · 사용 ${fmt(usage.usedDiscount)} / ${fmt(usage.cap)}</div>
                   <div class="bar"><i style="width:${barPct}%"></i></div>
-                  <div class="muted" style="font-size:11px;">${usage.met ? `${month} 한도 차감 중` : '전월 실적 미달로 할인 미적용'}${nextHint}</div>
+                  <div class="muted">${usage.met ? `${month} 한도 차감 중` : '전월 실적 미달로 할인 미적용'}${nextHint}</div>
                   <div class="tier-chips">${memberHtml}</div>
                   <div class="tier-chips">${tierChips}</div>
                 </div>
@@ -835,7 +874,7 @@
               <div>
                 <strong>${escapeHtml(t.merchant || t.category)}</strong>
                 <span class="muted">· ${escapeHtml(t.category)}</span>
-                ${t.isExcluded ? '<span class="badge danger" style="padding:1px 5px;font-size:10px;">실적제외</span>' : ''}
+                ${t.isExcluded ? '<span class="badge danger" style="padding:1px 6px;">실적제외</span>' : ''}
               </div>
               <div class="muted">결제 ${fmt(t.amount)} → 혜택 ${fmt(t.discount)} 차감</div>
             </div>
@@ -860,7 +899,7 @@
         : '<option value="">먼저 통합 한도 그룹을 만드세요</option>';
 
       document.getElementById('cardsList').innerHTML =
-        `<h3 style="margin:0 0 8px;font-size:15px;">등록된 카드 목록 (${count}/${MAX_CARDS})</h3>` +
+        `<h3 style="margin:0 0 8px;">등록된 카드 목록 (${count}/${MAX_CARDS})</h3>` +
         (count ? state.cards.map(c => `
           <div class="tx-item">
             <div>
@@ -875,7 +914,7 @@
         `).join('') : '<div class="muted">등록된 카드가 없습니다.</div>');
 
       document.getElementById('poolsList').innerHTML =
-        '<h3 style="margin:0 0 8px;font-size:15px;">등록된 통합 한도 그룹</h3>' +
+        '<h3 style="margin:0 0 8px;">등록된 통합 한도 그룹</h3>' +
         (state.pools.length ? state.pools.map(p => {
           const owner = state.cards.find(c => c.id === p.cardId);
           const summary = [...(p.tiers || [])].sort((a, b) => a.minSpend - b.minSpend).map(t => `${fmt(t.minSpend)}↑ ${fmt(t.cap)}`).join(' · ');
@@ -891,7 +930,7 @@
         }).join('') : '<div class="muted">등록된 통합 한도 그룹이 없습니다.</div>');
 
       document.getElementById('rulesList').innerHTML =
-        '<h3 style="margin:0 0 8px;font-size:15px;">등록된 세부 업종 규칙</h3>' +
+        '<h3 style="margin:0 0 8px;">등록된 세부 업종 규칙</h3>' +
         (state.rules.length ? state.rules.map(r => {
           const owner = state.cards.find(c => c.id === r.cardId);
           const pool = state.pools.find(p => p.id === r.poolId);
@@ -913,6 +952,10 @@
       syncRuleFormMode();
       saveState();
     }
+
+    document.querySelectorAll('.fs-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyFontScale(btn.dataset.scale));
+    });
 
     function changeActiveMonth(nextMonth) {
       if (!/^\d{4}-\d{2}$/.test(nextMonth)) return;
@@ -1167,7 +1210,9 @@
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (!confirm('등록한 카드·통합 그룹·혜택·결제 내역을 모두 비울까요?')) return;
       clearRuleEditMode();
+      const keepScale = state.fontScale;
       state = defaultState();
+      state.fontScale = keepScale;
       render();
     });
 
@@ -1189,6 +1234,7 @@
 
     resetPoolTierRows(300000);
     resetRuleTierRows(300000);
+    applyFontScale(state.fontScale);
     render();
   </script>
 </body>
