@@ -190,7 +190,15 @@
     }
     .checkbox-container input { width: auto; }
     .empty-state { text-align: center; padding: 18px 8px; }
-    .tier-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .pool-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fcfcff;
+    }
+    .pool-card:last-child { margin-bottom: 0; }
+    .tier-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .tier-chip {
       font-size: 11px;
       padding: 2px 6px;
@@ -251,7 +259,7 @@
       <div class="card" id="benefitsBox"></div>
 
       <div class="card" id="txFormCard">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (실적 반영 및 혜택 차감)</h3>
+        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (실적 반영 및 통합 한도 차감)</h3>
         <div class="grid-2">
           <div>
             <label for="categorySelect">업종/혜택</label>
@@ -264,7 +272,7 @@
         </div>
         <div style="margin-top: 10px;">
           <label for="merchantInput">가맹점명</label>
-          <input id="merchantInput" type="text" placeholder="예: 이마트, 온누리약국" />
+          <input id="merchantInput" type="text" placeholder="예: 서울약국, OO학원" />
         </div>
         <label class="checkbox-container">
           <input type="checkbox" id="excludeFromPerformance">
@@ -280,6 +288,7 @@
     </section>
 
     <section id="viewRules" style="display: none;">
+      <!-- 1. 카드 등록 -->
       <div class="card">
         <div class="row" style="margin-bottom: 8px;">
           <h3 style="margin: 0; font-size: 15px;">1. 새 카드 등록 (최대 10개)</h3>
@@ -308,35 +317,58 @@
 
       <div class="card" id="cardsList"></div>
 
+      <!-- 2. 통합 한도 그룹 만들기 -->
       <div class="card">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">2. 혜택 규칙 추가 (실적 구간별 설정 가능)</h3>
+        <h3 style="margin: 0 0 6px; font-size: 15px;">2. 통합 할인 한도 그룹 만들기</h3>
+        <div class="muted" style="font-size: 12px; margin-bottom: 10px;">
+          학원·병원·약국처럼 한도를 공유하는 영역을 먼저 만듭니다. (단독 한도라면 그룹명과 업종을 같게 두어도 됩니다.)
+        </div>
         <div class="grid-2">
           <div>
-            <label for="ruleCardSelect">대상 카드</label>
-            <select id="ruleCardSelect"></select>
+            <label for="poolCardSelect">대상 카드</label>
+            <select id="poolCardSelect"></select>
           </div>
           <div>
-            <label for="ruleCat">업종</label>
-            <input id="ruleCat" type="text" placeholder="예: 병원·약국" />
+            <label for="poolName">통합 그룹명</label>
+            <input id="poolName" type="text" placeholder="예: 학원·병원·약국 통합" />
           </div>
         </div>
-        <div style="margin-top: 10px;">
-          <label for="ruleMaxCount">월 횟수 제한 (0 = 무제한)</label>
-          <input id="ruleMaxCount" type="number" min="0" value="0" />
-        </div>
-
         <div class="tier-box">
           <div class="row">
-            <strong style="font-size: 13px;">실적 구간별 할인율 · 월 한도</strong>
-            <button type="button" class="secondary sm" id="addTierRowBtn">+ 구간 추가</button>
+            <strong style="font-size: 13px;">실적 구간별 통합 월 한도</strong>
+            <button type="button" class="secondary sm" id="addPoolTierBtn">+ 구간 추가</button>
           </div>
-          <div class="muted" style="font-size: 11px; margin-top: 4px;">
-            예: 300,000원↑ 5% / 5,000원 · 700,000원↑ 10% / 10,000원
-          </div>
-          <div id="tierRowsContainer"></div>
+          <div id="poolTierRows"></div>
         </div>
+        <button id="addPoolBtn" type="button" style="width: 100%; margin-top: 12px;">통합 한도 그룹 추가</button>
+      </div>
 
-        <button id="addRuleBtn" type="button" style="width: 100%; margin-top: 12px;">혜택 규칙 추가</button>
+      <div class="card" id="poolsList"></div>
+
+      <!-- 3. 세부 업종/할인율 규칙 추가 -->
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 15px;">3. 세부 업종·할인율 규칙 추가</h3>
+        <div class="grid-2">
+          <div>
+            <label for="rulePoolSelect">연결할 통합 한도 그룹</label>
+            <select id="rulePoolSelect"></select>
+          </div>
+          <div>
+            <label for="ruleCat">세부 업종명</label>
+            <input id="ruleCat" type="text" placeholder="예: 학원, 병원, 약국" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="ruleRate">할인/적립률(%)</label>
+            <input id="ruleRate" type="number" step="0.1" min="0.1" max="100" value="10" />
+          </div>
+          <div>
+            <label for="ruleMaxCount">월 횟수 제한 (0 = 무제한)</label>
+            <input id="ruleMaxCount" type="number" min="0" value="0" />
+          </div>
+        </div>
+        <button id="addRuleBtn" type="button" style="width: 100%; margin-top: 12px;">업종 규칙 추가</button>
       </div>
 
       <div class="card" id="rulesList"></div>
@@ -345,13 +377,14 @@
 
   <script>
     const MAX_CARDS = 10;
-    const STORAGE_KEY = 'card_benefit_tracker_custom10_v2';
+    const STORAGE_KEY = 'card_benefit_tracker_custom10_v3';
 
     function defaultState() {
       return {
         selectedCardId: null,
         cards: [],
-        rules: [],
+        pools: [], // { id, cardId, name, tiers: [{ minSpend, cap }] }
+        rules: [], // { id, cardId, poolId, category, rate, maxCount }
         txs: []
       };
     }
@@ -361,40 +394,48 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('card_benefit_tracker_custom10_v1');
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        const rules = Array.isArray(parsed.rules) ? parsed.rules.map(normalizeRule) : [];
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            selectedCardId: parsed.selectedCardId ?? null,
+            cards: Array.isArray(parsed.cards) ? parsed.cards.slice(0, MAX_CARDS) : [],
+            pools: Array.isArray(parsed.pools) ? parsed.pools : [],
+            rules: Array.isArray(parsed.rules) ? parsed.rules : [],
+            txs: Array.isArray(parsed.txs) ? parsed.txs : []
+          };
+        }
+        // v2 호환 마이그레이션
+        const v2Raw = localStorage.getItem('card_benefit_tracker_custom10_v2');
+        if (!v2Raw) return defaultState();
+        const v2 = JSON.parse(v2Raw);
+        const pools = [];
+        const rules = (v2.rules || []).map((r, i) => {
+          const tiers = (r.tiers || [{ minSpend: 300000, rate: 10, cap: 10000 }]).map(t => ({
+            minSpend: Number(t.minSpend || 0),
+            cap: Number(t.cap || 0)
+          }));
+          const poolId = `p_mig_${i}_${Date.now()}`;
+          pools.push({ id: poolId, cardId: r.cardId, name: r.category, tiers });
+          return {
+            id: r.id,
+            cardId: r.cardId,
+            poolId,
+            category: r.category,
+            rate: Number(r.tiers?.[0]?.rate ?? r.rate ?? 10),
+            maxCount: Number(r.maxCount || 0)
+          };
+        });
         return {
-          selectedCardId: parsed.selectedCardId ?? null,
-          cards: Array.isArray(parsed.cards) ? parsed.cards.slice(0, MAX_CARDS) : [],
+          selectedCardId: v2.selectedCardId ?? null,
+          cards: (v2.cards || []).slice(0, MAX_CARDS),
+          pools,
           rules,
-          txs: Array.isArray(parsed.txs) ? parsed.txs : []
+          txs: v2.txs || []
         };
       } catch {
         return defaultState();
       }
-    }
-
-    function normalizeRule(r) {
-      if (Array.isArray(r.tiers) && r.tiers.length) {
-        const tiers = [...r.tiers]
-          .map(t => ({
-            minSpend: Math.max(0, Number(t.minSpend || 0)),
-            rate: Math.max(0.1, Math.min(100, Number(t.rate || 0.1))),
-            cap: Math.max(0, Number(t.cap || 0))
-          }))
-          .sort((a, b) => a.minSpend - b.minSpend);
-        return { ...r, tiers };
-      }
-      return {
-        ...r,
-        tiers: [{
-          minSpend: Math.max(0, Number(r.minSpend || 0)),
-          rate: Math.max(0.1, Math.min(100, Number(r.rate || 10))),
-          cap: Math.max(0, Number(r.cap || 10000))
-        }]
-      };
     }
 
     function saveState() {
@@ -407,79 +448,79 @@
         .reduce((sum, t) => sum + t.amount, 0);
     }
 
-    function resolveTier(rule, spend) {
-      const tiers = rule.tiers || [];
+    function resolvePoolTier(pool, spend) {
+      const tiers = [...(pool?.tiers || [])].sort((a, b) => a.minSpend - b.minSpend);
       let active = null;
       let next = null;
       for (const t of tiers) {
-        if (spend >= t.minSpend) {
-          active = t;
-        } else if (!next) {
-          next = t;
-        }
+        if (spend >= t.minSpend) active = t;
+        else if (!next) next = t;
       }
       return { active, next, tiers };
     }
 
-    function evaluateRule(rule, spend, txs) {
-      const { active, next, tiers } = resolveTier(rule, spend);
-      const matched = txs.filter(t => t.cardId === rule.cardId && t.ruleId === rule.id);
-      const usedDiscount = matched.reduce((sum, tx) => sum + tx.discount, 0);
-      const cap = active ? active.cap : (tiers[0]?.cap ?? 0);
-      const rate = active ? active.rate : (tiers[0]?.rate ?? 0);
-      const capped = active ? Math.min(usedDiscount, cap) : 0;
+    function getPoolUsage(pool, spend, txs) {
+      const { active, next, tiers } = resolvePoolTier(pool, spend);
+      const poolRuleIds = new Set(state.rules.filter(r => r.poolId === pool.id).map(r => r.id));
+      const matchedTxs = txs.filter(t => t.cardId === pool.cardId && poolRuleIds.has(t.ruleId));
+      const usedDiscount = matchedTxs.reduce((sum, t) => sum + t.discount, 0);
+      const cap = active ? active.cap : 0;
+      const cappedUsed = active ? Math.min(usedDiscount, cap) : 0;
       return {
         met: Boolean(active),
         active,
         next,
         tiers,
-        rate,
         cap,
-        usedCount: matched.length,
-        usedDiscount: capped,
-        remainingDiscount: active ? Math.max(0, cap - capped) : 0
+        usedDiscount: cappedUsed,
+        remainingDiscount: active ? Math.max(0, cap - cappedUsed) : 0
       };
     }
 
-    // 구간 입력 행 관리
-    const tierRowsContainer = document.getElementById('tierRowsContainer');
-    function addTierRow(minSpend = 300000, rate = 10, cap = 10000) {
+    // 통합 그룹 구간 입력 행
+    const poolTierRows = document.getElementById('poolTierRows');
+    function addPoolTierRow(minSpend = 300000, cap = 10000) {
       const row = document.createElement('div');
       row.className = 'tier-row';
+      row.style.gridTemplateColumns = '1.4fr 1.4fr auto';
       row.innerHTML = `
         <div>
           <label>실적 기준(원)</label>
-          <input type="number" class="tier-min" step="50000" min="0" value="${minSpend}" />
+          <input type="number" class="pool-tier-min" step="50000" min="0" value="${minSpend}" />
         </div>
         <div>
-          <label>할인율(%)</label>
-          <input type="number" class="tier-rate" step="0.1" min="0.1" max="100" value="${rate}" />
+          <label>통합 월 한도(원)</label>
+          <input type="number" class="pool-tier-cap" step="1000" min="0" value="${cap}" />
         </div>
-        <div>
-          <label>월 한도(원)</label>
-          <input type="number" class="tier-cap" step="1000" min="0" value="${cap}" />
-        </div>
-        <button type="button" class="danger sm tier-del" style="height:40px;">삭제</button>
+        <button type="button" class="danger sm pool-tier-del" style="height:40px;">삭제</button>
       `;
-      row.querySelector('.tier-del').addEventListener('click', () => {
-        if (tierRowsContainer.children.length <= 1) return alert('최소 1개 구간은 있어야 합니다.');
+      row.querySelector('.pool-tier-del').addEventListener('click', () => {
+        if (poolTierRows.children.length <= 1) return alert('최소 1개 구간은 있어야 합니다.');
         row.remove();
       });
-      tierRowsContainer.appendChild(row);
+      poolTierRows.appendChild(row);
     }
 
-    document.getElementById('addTierRowBtn').addEventListener('click', () => {
-      const rows = tierRowsContainer.querySelectorAll('.tier-row');
+    document.getElementById('addPoolTierBtn').addEventListener('click', () => {
+      const rows = poolTierRows.querySelectorAll('.tier-row');
       const last = rows[rows.length - 1];
-      const nextMin = last ? Number(last.querySelector('.tier-min').value || 0) + 300000 : 300000;
-      const nextRate = last ? Number(last.querySelector('.tier-rate').value || 5) + 5 : 10;
-      const nextCap = last ? Number(last.querySelector('.tier-cap').value || 5000) + 5000 : 10000;
-      addTierRow(nextMin, Math.min(100, nextRate), nextCap);
+      const nextMin = last ? Number(last.querySelector('.pool-tier-min').value || 0) + 400000 : 300000;
+      const nextCap = last ? Number(last.querySelector('.pool-tier-cap').value || 10000) + 10000 : 10000;
+      addPoolTierRow(nextMin, nextCap);
     });
 
-    function resetTierRows(defaultMin = 300000) {
-      tierRowsContainer.innerHTML = '';
-      addTierRow(defaultMin, 10, 10000);
+    function resetPoolTierRows(defaultMin = 300000) {
+      poolTierRows.innerHTML = '';
+      addPoolTierRow(defaultMin, 10000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function render() {
@@ -493,23 +534,22 @@
       }
       const card = state.cards.find(c => c.id === state.selectedCardId) || null;
 
+      // 상단 카드 스트립
       const strip = document.getElementById('cardStrip');
-      if (!count) {
-        strip.innerHTML = '<div class="muted">등록된 카드가 없습니다. "카드·혜택 관리" 탭에서 카드를 추가해 주세요.</div>';
-      } else {
-        strip.innerHTML = state.cards.map(c => {
-          const sp = getCardSpend(c.id);
-          const ok = sp >= c.minSpend;
-          return `
-            <div class="mini-card ${c.id === card?.id ? 'active' : ''}" onclick="selectCard('${c.id}')">
-              <div class="swatch" style="background:${c.color};"></div>
-              <div class="name">${escapeHtml(c.name)}</div>
-              <div class="amt">${fmt(sp)}</div>
-              <div class="st ${ok ? 'ok' : 'warn'}">${ok ? '실적 충족 ✓' : '실적 부족'}</div>
-            </div>
-          `;
-        }).join('');
-      }
+      strip.innerHTML = count
+        ? state.cards.map(c => {
+            const sp = getCardSpend(c.id);
+            const ok = sp >= c.minSpend;
+            return `
+              <div class="mini-card ${c.id === card?.id ? 'active' : ''}" onclick="selectCard('${c.id}')">
+                <div class="swatch" style="background:${c.color};"></div>
+                <div class="name">${escapeHtml(c.name)}</div>
+                <div class="amt">${fmt(sp)}</div>
+                <div class="st ${ok ? 'ok' : 'warn'}">${ok ? '실적 충족 ✓' : '실적 부족'}</div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="muted">등록된 카드가 없습니다. "카드·혜택 관리" 탭에서 카드를 추가해 주세요.</div>';
 
       const excBox = document.getElementById('cardExclusionBox');
       const perfSection = document.getElementById('perfSection');
@@ -557,44 +597,52 @@
           ? `기본 기준을 ${fmt(spend - target)} 초과 달성했습니다.`
           : `기본 실적까지 ${fmt(target - spend)} 더 사용해야 합니다.`;
 
-        const rules = state.rules.filter(r => r.cardId === card.id);
+        const cardPools = state.pools.filter(p => p.cardId === card.id);
+        const cardRules = state.rules.filter(r => r.cardId === card.id);
+
+        // 결제 선택 드롭다운
         const catSelect = document.getElementById('categorySelect');
-        catSelect.innerHTML = rules.length
-          ? rules.map(r => {
-              const ev = evaluateRule(r, spend, state.txs);
-              return `<option value="${r.id}">${escapeHtml(r.category)} (${ev.met ? `${ev.rate}%` : '실적 미달'})</option>`;
+        catSelect.innerHTML = cardRules.length
+          ? cardRules.map(r => {
+              const pool = state.pools.find(p => p.id === r.poolId);
+              return `<option value="${r.id}">${escapeHtml(r.category)} (${r.rate}% · ${escapeHtml(pool?.name || '통합')})</option>`;
             }).join('')
-          : '<option value="">먼저 혜택 규칙을 추가하세요</option>';
+          : '<option value="">통합 그룹과 업종 규칙을 먼저 추가하세요</option>';
 
-        benefitsBox.innerHTML = rules.length ? rules.map(r => {
-          const ev = evaluateRule(r, spend, state.txs);
-          const barPct = ev.cap > 0 ? Math.min(100, Math.round((ev.usedDiscount / ev.cap) * 100)) : 0;
-          const countLabel = r.maxCount > 0 ? `${ev.usedCount}/${r.maxCount}회` : `${ev.usedCount}회(무제한)`;
-          const tierChips = ev.tiers.length > 1
-            ? `<div class="tier-chips">${ev.tiers.map(t => {
-                const isActive = ev.active && ev.active.minSpend === t.minSpend;
-                return `<span class="tier-chip ${isActive ? 'active' : ''}">${fmt(t.minSpend)}↑ ${t.rate}% / ${fmt(t.cap)}</span>`;
-              }).join('')}</div>`
-            : '';
-          const nextHint = ev.next
-            ? ` · 다음 구간(${fmt(ev.next.minSpend)}↑)까지 ${fmt(ev.next.minSpend - spend)} 남음`
-            : '';
+        // 홈 화면: 통합 한도 그룹별 게이지 + 소속 업종 목록
+        benefitsBox.innerHTML = cardPools.length
+          ? '<h3 style="margin:0 0 10px;font-size:15px;">통합 할인 한도 현황</h3>' + cardPools.map(p => {
+              const usage = getPoolUsage(p, spend, state.txs);
+              const barPct = usage.cap > 0 ? Math.min(100, Math.round((usage.usedDiscount / usage.cap) * 100)) : 0;
+              const members = cardRules.filter(r => r.poolId === p.id);
+              const memberHtml = members.length
+                ? members.map(r => {
+                    const cnt = state.txs.filter(t => t.cardId === card.id && t.ruleId === r.id).length;
+                    const cntText = r.maxCount > 0 ? `${cnt}/${r.maxCount}회` : `${cnt}회`;
+                    return `<span class="tier-chip">${escapeHtml(r.category)} ${r.rate}% (${cntText})</span>`;
+                  }).join('')
+                : '<span class="muted" style="font-size:11px;">연결된 세부 업종 없음</span>';
+              const tierChips = usage.tiers.map(t => {
+                const isAct = usage.active && usage.active.minSpend === t.minSpend;
+                return `<span class="tier-chip ${isAct ? 'active' : ''}">${fmt(t.minSpend)}↑ 한도 ${fmt(t.cap)}</span>`;
+              }).join('');
+              const nextHint = usage.next ? ` · 다음 구간(${fmt(usage.next.minSpend)}↑)까지 ${fmt(usage.next.minSpend - spend)} 남음` : '';
 
-          return `
-            <div style="margin-bottom: 16px;">
-              <div class="row">
-                <strong>${escapeHtml(r.category)} ${ev.met ? `(${ev.rate}%)` : ''}</strong>
-                <span class="badge ${ev.met ? 'info' : 'warn'}">${ev.met ? `${fmt(ev.active.minSpend)}↑ 적용` : '실적 미달'}</span>
-              </div>
-              <div class="muted" style="margin-top:2px;">남은 한도 ${fmt(ev.remainingDiscount)} · ${countLabel}</div>
-              <div class="bar"><i style="width:${barPct}%"></i></div>
-              <div class="muted" style="font-size:12px;">
-                사용 ${fmt(ev.usedDiscount)} / 한도 ${fmt(ev.cap)}${!ev.met ? ' · 혜택 미적용' : ''}${nextHint}
-              </div>
-              ${tierChips}
-            </div>
-          `;
-        }).join('') : '<div class="muted">이 카드에 등록된 혜택 규칙이 없습니다. "카드·혜택 관리" 탭에서 추가해 주세요.</div>';
+              return `
+                <div class="pool-card">
+                  <div class="row">
+                    <strong>${escapeHtml(p.name)}</strong>
+                    <span class="badge ${usage.met ? 'info' : 'warn'}">${usage.met ? `${fmt(usage.active.minSpend)}↑ 적용` : '실적 미달'}</span>
+                  </div>
+                  <div class="muted" style="margin-top:4px;">남은 통합 한도 <strong>${fmt(usage.remainingDiscount)}</strong> · 사용 ${fmt(usage.usedDiscount)} / ${fmt(usage.cap)}</div>
+                  <div class="bar"><i style="width:${barPct}%"></i></div>
+                  <div class="muted" style="font-size:11px;">${usage.met ? '공통 차감 중' : '실적 미달로 할인 미적용'}${nextHint}</div>
+                  <div class="tier-chips">${memberHtml}</div>
+                  <div class="tier-chips">${tierChips}</div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="muted">이 카드에 등록된 통합 한도 그룹이 없습니다. "카드·혜택 관리" 탭에서 추가해 주세요.</div>';
 
         const cardTxs = state.txs.filter(t => t.cardId === card.id);
         document.getElementById('txList').innerHTML = cardTxs.length ? cardTxs.map(t => `
@@ -612,10 +660,18 @@
         `).join('') : '<div class="muted">아직 결제 기록이 없습니다.</div>';
       }
 
-      const ruleCardSelect = document.getElementById('ruleCardSelect');
-      ruleCardSelect.innerHTML = count
+      // 관리 탭 드롭다운 & 목록
+      const poolCardSelect = document.getElementById('poolCardSelect');
+      poolCardSelect.innerHTML = count
         ? state.cards.map(c => `<option value="${c.id}" ${c.id === card?.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')
         : '<option value="">카드를 먼저 추가하세요</option>';
+
+      const activePoolCardId = poolCardSelect.value || card?.id || '';
+      const selectablePools = state.pools.filter(p => p.cardId === activePoolCardId);
+      const rulePoolSelect = document.getElementById('rulePoolSelect');
+      rulePoolSelect.innerHTML = selectablePools.length
+        ? selectablePools.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
+        : '<option value="">먼저 통합 한도 그룹을 만드세요</option>';
 
       document.getElementById('cardsList').innerHTML =
         `<h3 style="margin:0 0 8px;font-size:15px;">등록된 카드 목록 (${count}/${MAX_CARDS})</h3>` +
@@ -623,55 +679,62 @@
           <div class="tx-item">
             <div>
               <div><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c.color};margin-right:6px;"></span><strong>${escapeHtml(c.name)}</strong></div>
-              <div class="muted">기본 실적 기준 ${fmt(c.minSpend)}${c.exclusion ? ` · 제외: ${escapeHtml(c.exclusion)}` : ''}</div>
+              <div class="muted">기본 실적 ${fmt(c.minSpend)}${c.exclusion ? ` · 제외: ${escapeHtml(c.exclusion)}` : ''}</div>
             </div>
             <button class="danger sm" onclick="deleteCard('${c.id}')">삭제</button>
           </div>
         `).join('') : '<div class="muted">등록된 카드가 없습니다.</div>');
 
-      document.getElementById('rulesList').innerHTML =
-        '<h3 style="margin:0 0 8px;font-size:15px;">등록된 혜택 규칙</h3>' +
-        (state.rules.length ? state.rules.map(r => {
-          const owner = state.cards.find(c => c.id === r.cardId);
-          const tierSummary = r.tiers.map(t => `${fmt(t.minSpend)}↑ ${t.rate}% / 한도 ${fmt(t.cap)}`).join(' · ');
+      document.getElementById('poolsList').innerHTML =
+        '<h3 style="margin:0 0 8px;font-size:15px;">등록된 통합 한도 그룹</h3>' +
+        (state.pools.length ? state.pools.map(p => {
+          const owner = state.cards.find(c => c.id === p.cardId);
+          const summary = p.tiers.map(t => `${fmt(t.minSpend)}↑ ${fmt(t.cap)}`).join(' · ');
           return `
             <div class="tx-item">
               <div>
-                <div><strong>[${escapeHtml(owner?.name || '삭제된 카드')}] ${escapeHtml(r.category)}</strong></div>
-                <div class="muted">${tierSummary} · ${r.maxCount > 0 ? `월 ${r.maxCount}회` : '무제한'}</div>
+                <div><strong>[${escapeHtml(owner?.name || '삭제된 카드')}] ${escapeHtml(p.name)}</strong></div>
+                <div class="muted">${summary}</div>
+              </div>
+              <button class="danger sm" onclick="deletePool('${p.id}')">삭제</button>
+            </div>
+          `;
+        }).join('') : '<div class="muted">등록된 통합 한도 그룹이 없습니다.</div>');
+
+      document.getElementById('rulesList').innerHTML =
+        '<h3 style="margin:0 0 8px;font-size:15px;">등록된 세부 업종 규칙</h3>' +
+        (state.rules.length ? state.rules.map(r => {
+          const owner = state.cards.find(c => c.id === r.cardId);
+          const pool = state.pools.find(p => p.id === r.poolId);
+          return `
+            <div class="tx-item">
+              <div>
+                <div><strong>[${escapeHtml(owner?.name || '카드')}] ${escapeHtml(r.category)}</strong> · ${r.rate}%</div>
+                <div class="muted">그룹: ${escapeHtml(pool?.name || '미지정')} · ${r.maxCount > 0 ? `월 ${r.maxCount}회` : '무제한'}</div>
               </div>
               <button class="danger sm" onclick="deleteRule('${r.id}')">삭제</button>
             </div>
           `;
-        }).join('') : '<div class="muted">등록된 혜택 규칙이 없습니다.</div>');
+        }).join('') : '<div class="muted">등록된 세부 업종 규칙이 없습니다.</div>');
 
       saveState();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+    document.getElementById('poolCardSelect').addEventListener('change', render);
 
-    window.selectCard = (id) => {
-      state.selectedCardId = id;
-      render();
-    };
-    window.deleteTx = (id) => {
-      state.txs = state.txs.filter(t => t.id !== id);
-      render();
-    };
-    window.deleteRule = (id) => {
-      state.rules = state.rules.filter(r => r.id !== id);
+    window.selectCard = (id) => { state.selectedCardId = id; render(); };
+    window.deleteTx = (id) => { state.txs = state.txs.filter(t => t.id !== id); render(); };
+    window.deleteRule = (id) => { state.rules = state.rules.filter(r => r.id !== id); render(); };
+    window.deletePool = (id) => {
+      if (!confirm('이 통합 그룹과 연결된 세부 업종 규칙이 함께 삭제됩니다. 진행할까요?')) return;
+      state.pools = state.pools.filter(p => p.id !== id);
+      state.rules = state.rules.filter(r => r.poolId !== id);
       render();
     };
     window.deleteCard = (id) => {
-      if (!confirm('이 카드와 연결된 혜택·결제 내역이 함께 삭제됩니다. 진행할까요?')) return;
+      if (!confirm('이 카드와 연결된 그룹·혜택·결제 내역이 함께 삭제됩니다. 진행할까요?')) return;
       state.cards = state.cards.filter(c => c.id !== id);
+      state.pools = state.pools.filter(p => p.cardId !== id);
       state.rules = state.rules.filter(r => r.cardId !== id);
       state.txs = state.txs.filter(t => t.cardId !== id);
       if (state.selectedCardId === id) state.selectedCardId = state.cards[0]?.id ?? null;
@@ -679,9 +742,7 @@
     };
 
     document.getElementById('createCardBtn').addEventListener('click', () => {
-      if (state.cards.length >= MAX_CARDS) {
-        return alert(`카드는 최대 ${MAX_CARDS}개까지만 등록할 수 있습니다.`);
-      }
+      if (state.cards.length >= MAX_CARDS) return alert(`카드는 최대 ${MAX_CARDS}개까지만 등록할 수 있습니다.`);
       const name = document.getElementById('newCardName').value.trim();
       const minSpend = Math.max(0, Number(document.getElementById('newCardMinSpend').value || 0));
       const color = document.getElementById('newCardColor').value || '#3730a3';
@@ -693,34 +754,50 @@
       state.selectedCardId = id;
       document.getElementById('newCardName').value = '';
       document.getElementById('newCardExclusion').value = '';
-      resetTierRows(minSpend);
+      resetPoolTierRows(minSpend);
       render();
     });
 
-    document.getElementById('addRuleBtn').addEventListener('click', () => {
-      const cardId = document.getElementById('ruleCardSelect').value;
-      const card = state.cards.find(c => c.id === cardId);
-      const category = document.getElementById('ruleCat').value.trim();
-      const maxCount = Math.max(0, Number(document.getElementById('ruleMaxCount').value || 0));
-      if (!card) return alert('먼저 카드를 추가하세요.');
-      if (!category) return alert('업종을 입력하세요.');
+    document.getElementById('addPoolBtn').addEventListener('click', () => {
+      const cardId = document.getElementById('poolCardSelect').value;
+      const name = document.getElementById('poolName').value.trim();
+      if (!cardId) return alert('먼저 카드를 추가하세요.');
+      if (!name) return alert('통합 그룹명을 입력하세요.');
 
-      const tiers = [...tierRowsContainer.querySelectorAll('.tier-row')].map(row => ({
-        minSpend: Math.max(0, Number(row.querySelector('.tier-min').value || 0)),
-        rate: Math.max(0.1, Math.min(100, Number(row.querySelector('.tier-rate').value || 0.1))),
-        cap: Math.max(0, Number(row.querySelector('.tier-cap').value || 0))
+      const tiers = [...poolTierRows.querySelectorAll('.tier-row')].map(row => ({
+        minSpend: Math.max(0, Number(row.querySelector('.pool-tier-min').value || 0)),
+        cap: Math.max(0, Number(row.querySelector('.pool-tier-cap').value || 0))
       })).sort((a, b) => a.minSpend - b.minSpend);
+
+      const id = 'p_' + Date.now();
+      state.pools.push({ id, cardId, name, tiers });
+      state.selectedCardId = cardId;
+      document.getElementById('poolName').value = '';
+      const card = state.cards.find(c => c.id === cardId);
+      resetPoolTierRows(card?.minSpend ?? 300000);
+      render();
+      document.getElementById('rulePoolSelect').value = id;
+    });
+
+    document.getElementById('addRuleBtn').addEventListener('click', () => {
+      const poolId = document.getElementById('rulePoolSelect').value;
+      const pool = state.pools.find(p => p.id === poolId);
+      const category = document.getElementById('ruleCat').value.trim();
+      const rate = Math.max(0.1, Math.min(100, Number(document.getElementById('ruleRate').value || 10)));
+      const maxCount = Math.max(0, Number(document.getElementById('ruleMaxCount').value || 0));
+      if (!pool) return alert('먼저 통합 한도 그룹을 만드세요.');
+      if (!category) return alert('세부 업종명을 입력하세요.');
 
       state.rules.push({
         id: 'r_' + Date.now(),
-        cardId: card.id,
+        cardId: pool.cardId,
+        poolId: pool.id,
         category,
-        maxCount,
-        tiers
+        rate,
+        maxCount
       });
-      state.selectedCardId = card.id;
+      state.selectedCardId = pool.cardId;
       document.getElementById('ruleCat').value = '';
-      resetTierRows(card.minSpend);
       render();
     });
 
@@ -731,14 +808,17 @@
       const amount = Number(document.getElementById('amountInput').value || 0);
       const merchant = document.getElementById('merchantInput').value.trim();
       const isExcluded = document.getElementById('excludeFromPerformance').checked;
-      if (!card || !rule) return alert('카드와 혜택 규칙을 먼저 등록하세요.');
+      if (!card || !rule) return alert('카드, 통합 그룹, 업종 규칙을 먼저 등록하세요.');
       if (amount <= 0) return alert('결제 금액을 확인하세요.');
 
-      const ev = evaluateRule(rule, getCardSpend(card.id), state.txs);
+      const pool = state.pools.find(p => p.id === rule.poolId);
+      const spend = getCardSpend(card.id);
+      const usage = pool ? getPoolUsage(pool, spend, state.txs) : { met: false, remainingDiscount: 0 };
+      const countOk = rule.maxCount === 0 || state.txs.filter(t => t.cardId === card.id && t.ruleId === rule.id).length < rule.maxCount;
+
       let discount = 0;
-      const countOk = rule.maxCount === 0 || ev.usedCount < rule.maxCount;
-      if (ev.met && countOk && ev.remainingDiscount > 0) {
-        discount = Math.min(Math.round(amount * (ev.rate / 100)), ev.remainingDiscount);
+      if (usage.met && countOk && usage.remainingDiscount > 0) {
+        discount = Math.min(Math.round(amount * (rule.rate / 100)), usage.remainingDiscount);
       }
 
       state.txs.unshift({
@@ -758,7 +838,7 @@
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      if (!confirm('등록한 카드·혜택·결제 내역을 모두 비울까요?')) return;
+      if (!confirm('등록한 카드·통합 그룹·혜택·결제 내역을 모두 비울까요?')) return;
       state = defaultState();
       render();
     });
@@ -779,7 +859,7 @@
       render();
     });
 
-    resetTierRows(300000);
+    resetPoolTierRows(300000);
     render();
   </script>
 </body>
