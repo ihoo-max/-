@@ -284,7 +284,7 @@
         </div>
         <div style="margin-top: 10px;">
           <label for="merchantInput">가맹점명</label>
-          <input id="merchantInput" type="text" placeholder="예: 서울약국, OO학원" />
+          <input id="merchantInput" type="text" placeholder="예: 서울약국, OO학원, 국세청" />
         </div>
         <label class="checkbox-container">
           <input type="checkbox" id="excludeFromPerformance">
@@ -394,6 +394,7 @@
 
   <script>
     const MAX_CARDS = 10;
+    const OTHER_RULE_VALUE = '__OTHER__';
     const STORAGE_KEY = 'card_benefit_tracker_custom10_v4';
 
     let editingRuleId = null;
@@ -681,14 +682,14 @@
         const cardRules = state.rules.filter(r => r.cardId === card.id);
 
         const catSelect = document.getElementById('categorySelect');
-        catSelect.innerHTML = cardRules.length
-          ? cardRules.map(r => {
-              const rateInfo = resolveRuleRate(r, spend);
-              const pool = state.pools.find(p => p.id === r.poolId);
-              const rateLabel = rateInfo.active ? `${rateInfo.active.rate}%` : '실적 미달';
-              return `<option value="${r.id}">${escapeHtml(r.category)} (${rateLabel} · ${escapeHtml(pool?.name || '통합')})</option>`;
-            }).join('')
-          : '<option value="">통합 그룹과 업종 규칙을 먼저 추가하세요</option>';
+        const ruleOptions = cardRules.map(r => {
+          const rateInfo = resolveRuleRate(r, spend);
+          const pool = state.pools.find(p => p.id === r.poolId);
+          const rateLabel = rateInfo.active ? `${rateInfo.active.rate}%` : '실적 미달';
+          return `<option value="${r.id}">${escapeHtml(r.category)} (${rateLabel} · ${escapeHtml(pool?.name || '통합')})</option>`;
+        });
+        ruleOptions.push(`<option value="${OTHER_RULE_VALUE}">기타 (혜택 없음)</option>`);
+        catSelect.innerHTML = ruleOptions.join('');
 
         benefitsBox.innerHTML = cardPools.length
           ? '<h3 style="margin:0 0 10px;font-size:15px;">통합 할인 한도 현황</h3>' + cardPools.map(p => {
@@ -940,13 +941,33 @@
 
     document.getElementById('addTxBtn').addEventListener('click', () => {
       const card = state.cards.find(c => c.id === state.selectedCardId);
-      const ruleId = document.getElementById('categorySelect').value;
-      const rule = state.rules.find(r => r.id === ruleId);
+      const selectedValue = document.getElementById('categorySelect').value;
       const amount = Number(document.getElementById('amountInput').value || 0);
       const merchant = document.getElementById('merchantInput').value.trim();
       const isExcluded = document.getElementById('excludeFromPerformance').checked;
-      if (!card || !rule) return alert('카드, 통합 그룹, 업종 규칙을 먼저 등록하세요.');
+      if (!card) return alert('카드를 먼저 등록하세요.');
       if (amount <= 0) return alert('결제 금액을 확인하세요.');
+
+      if (selectedValue === OTHER_RULE_VALUE) {
+        state.txs.unshift({
+          id: 't_' + Date.now(),
+          cardId: card.id,
+          ruleId: OTHER_RULE_VALUE,
+          category: '기타',
+          merchant,
+          amount,
+          discount: 0,
+          isExcluded
+        });
+        document.getElementById('amountInput').value = '';
+        document.getElementById('merchantInput').value = '';
+        document.getElementById('excludeFromPerformance').checked = false;
+        render();
+        return;
+      }
+
+      const rule = state.rules.find(r => r.id === selectedValue);
+      if (!rule) return alert('업종을 확인하세요.');
 
       const pool = state.pools.find(p => p.id === rule.poolId);
       const spend = getCardSpend(card.id);
