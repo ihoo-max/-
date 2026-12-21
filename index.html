@@ -90,6 +90,17 @@
       font-size: 12px;
       color: #991b1b;
     }
+    .edit-banner {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: none;
+    }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
       font: inherit;
@@ -126,6 +137,7 @@
     button.secondary { background: #eef2ff; color: var(--primary); }
     button.danger { background: #fee2e2; color: #991b1b; }
     button.sm { padding: 6px 10px; font-size: 12px; }
+    .btn-group { display: flex; gap: 6px; flex-shrink: 0; }
     .tx-item {
       display: flex;
       justify-content: space-between;
@@ -288,7 +300,6 @@
     </section>
 
     <section id="viewRules" style="display: none;">
-      <!-- 1. 카드 등록 -->
       <div class="card">
         <div class="row" style="margin-bottom: 8px;">
           <h3 style="margin: 0; font-size: 15px;">1. 새 카드 등록 (최대 10개)</h3>
@@ -317,7 +328,6 @@
 
       <div class="card" id="cardsList"></div>
 
-      <!-- 2. 통합 한도 그룹 만들기 (실적 구간별 월 한도) -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 15px;">2. 통합 할인 한도 그룹 만들기</h3>
         <div class="muted" style="font-size: 12px; margin-bottom: 10px;">
@@ -345,9 +355,9 @@
 
       <div class="card" id="poolsList"></div>
 
-      <!-- 3. 세부 업종 규칙 추가 (실적 구간별 할인율) -->
-      <div class="card">
-        <h3 style="margin: 0 0 6px; font-size: 15px;">3. 세부 업종 규칙 추가 (실적 구간별 할인율)</h3>
+      <div class="card" id="ruleFormCard">
+        <h3 id="ruleFormTitle" style="margin: 0 0 6px; font-size: 15px;">3. 세부 업종 규칙 추가 (실적 구간별 할인율)</h3>
+        <div id="ruleEditBanner" class="edit-banner"></div>
         <div class="grid-2">
           <div>
             <label for="rulePoolSelect">연결할 통합 한도 그룹</label>
@@ -372,7 +382,10 @@
           </div>
           <div id="ruleTierRows"></div>
         </div>
-        <button id="addRuleBtn" type="button" style="width: 100%; margin-top: 12px;">업종 규칙 추가</button>
+        <div class="row" style="margin-top: 12px;">
+          <button id="addRuleBtn" type="button" style="flex: 1;">업종 규칙 추가</button>
+          <button id="cancelRuleEditBtn" type="button" class="secondary" style="display: none;">취소</button>
+        </div>
       </div>
 
       <div class="card" id="rulesList"></div>
@@ -383,12 +396,14 @@
     const MAX_CARDS = 10;
     const STORAGE_KEY = 'card_benefit_tracker_custom10_v4';
 
+    let editingRuleId = null;
+
     function defaultState() {
       return {
         selectedCardId: null,
         cards: [],
-        pools: [], // { id, cardId, name, tiers: [{ minSpend, cap }] }
-        rules: [], // { id, cardId, poolId, category, maxCount, rateTiers: [{ minSpend, rate }] }
+        pools: [],
+        rules: [],
         txs: []
       };
     }
@@ -475,7 +490,6 @@
       };
     }
 
-    // 통합 그룹 구간 입력 행 (실적 기준 / 통합 월 한도)
     const poolTierRows = document.getElementById('poolTierRows');
     function addPoolTierRow(minSpend = 300000, cap = 10000) {
       const row = document.createElement('div');
@@ -511,7 +525,6 @@
       addPoolTierRow(defaultMin, 10000);
     }
 
-    // 세부 업종 구간 입력 행 (실적 기준 / 할인율)
     const ruleTierRows = document.getElementById('ruleTierRows');
     function addRuleTierRow(minSpend = 300000, rate = 10) {
       const row = document.createElement('div');
@@ -542,9 +555,44 @@
       addRuleTierRow(nextMin, nextRate);
     });
 
-    function resetRuleTierRows(defaultMin = 300000) {
+    function setRuleTierRows(tiers) {
       ruleTierRows.innerHTML = '';
-      addRuleTierRow(defaultMin, 10);
+      tiers.forEach(t => addRuleTierRow(t.minSpend, t.rate));
+    }
+
+    function resetRuleTierRows(defaultMin = 300000) {
+      setRuleTierRows([{ minSpend: defaultMin, rate: 10 }]);
+    }
+
+    function syncRuleFormMode() {
+      const title = document.getElementById('ruleFormTitle');
+      const banner = document.getElementById('ruleEditBanner');
+      const submitBtn = document.getElementById('addRuleBtn');
+      const cancelBtn = document.getElementById('cancelRuleEditBtn');
+
+      if (editingRuleId) {
+        const rule = state.rules.find(r => r.id === editingRuleId);
+        title.textContent = '3. 세부 업종 규칙 수정';
+        banner.style.display = '';
+        banner.textContent = `수정 중: ${rule ? rule.category : ''}`;
+        submitBtn.textContent = '수정 내용 저장';
+        cancelBtn.style.display = '';
+      } else {
+        title.textContent = '3. 세부 업종 규칙 추가 (실적 구간별 할인율)';
+        banner.style.display = 'none';
+        banner.textContent = '';
+        submitBtn.textContent = '업종 규칙 추가';
+        cancelBtn.style.display = 'none';
+      }
+    }
+
+    function clearRuleEditMode(cardId = null) {
+      editingRuleId = null;
+      document.getElementById('ruleCat').value = '';
+      document.getElementById('ruleMaxCount').value = '0';
+      const card = state.cards.find(c => c.id === (cardId || state.selectedCardId));
+      resetRuleTierRows(card?.minSpend ?? 300000);
+      syncRuleFormMode();
     }
 
     function escapeHtml(str) {
@@ -695,15 +743,18 @@
       }
 
       const poolCardSelect = document.getElementById('poolCardSelect');
+      const prevPoolCardValue = poolCardSelect.value;
       poolCardSelect.innerHTML = count
-        ? state.cards.map(c => `<option value="${c.id}" ${c.id === card?.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')
+        ? state.cards.map(c => `<option value="${c.id}" ${c.id === (editingRuleId ? state.rules.find(r => r.id === editingRuleId)?.cardId : (prevPoolCardValue || card?.id)) ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')
         : '<option value="">카드를 먼저 추가하세요</option>';
 
-      const activePoolCardId = poolCardSelect.value || card?.id || '';
+      const editingRule = editingRuleId ? state.rules.find(r => r.id === editingRuleId) : null;
+      const activePoolCardId = editingRule?.cardId || poolCardSelect.value || card?.id || '';
       const selectablePools = state.pools.filter(p => p.cardId === activePoolCardId);
       const rulePoolSelect = document.getElementById('rulePoolSelect');
+      const desiredPoolId = editingRule?.poolId || rulePoolSelect.value;
       rulePoolSelect.innerHTML = selectablePools.length
-        ? selectablePools.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
+        ? selectablePools.map(p => `<option value="${p.id}" ${p.id === desiredPoolId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')
         : '<option value="">먼저 통합 한도 그룹을 만드세요</option>';
 
       document.getElementById('cardsList').innerHTML =
@@ -746,11 +797,15 @@
                 <div><strong>[${escapeHtml(owner?.name || '카드')}] ${escapeHtml(r.category)}</strong></div>
                 <div class="muted">그룹: ${escapeHtml(pool?.name || '미지정')} · ${rateSummary} · ${r.maxCount > 0 ? `월 ${r.maxCount}회` : '무제한'}</div>
               </div>
-              <button class="danger sm" onclick="deleteRule('${r.id}')">삭제</button>
+              <div class="btn-group">
+                <button class="secondary sm" onclick="editRule('${r.id}')">수정</button>
+                <button class="danger sm" onclick="deleteRule('${r.id}')">삭제</button>
+              </div>
             </div>
           `;
         }).join('') : '<div class="muted">등록된 세부 업종 규칙이 없습니다.</div>');
 
+      syncRuleFormMode();
       saveState();
     }
 
@@ -758,15 +813,34 @@
 
     window.selectCard = (id) => { state.selectedCardId = id; render(); };
     window.deleteTx = (id) => { state.txs = state.txs.filter(t => t.id !== id); render(); };
-    window.deleteRule = (id) => { state.rules = state.rules.filter(r => r.id !== id); render(); };
+    window.editRule = (id) => {
+      const rule = state.rules.find(r => r.id === id);
+      if (!rule) return;
+      editingRuleId = rule.id;
+      state.selectedCardId = rule.cardId;
+      render();
+      document.getElementById('rulePoolSelect').value = rule.poolId;
+      document.getElementById('ruleCat').value = rule.category;
+      document.getElementById('ruleMaxCount').value = String(rule.maxCount ?? 0);
+      setRuleTierRows(normalizeRateTiers(rule));
+      syncRuleFormMode();
+      document.getElementById('ruleFormCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.deleteRule = (id) => {
+      if (editingRuleId === id) clearRuleEditMode();
+      state.rules = state.rules.filter(r => r.id !== id);
+      render();
+    };
     window.deletePool = (id) => {
       if (!confirm('이 통합 그룹과 연결된 세부 업종 규칙이 함께 삭제됩니다. 진행할까요?')) return;
+      if (state.rules.some(r => r.poolId === id && r.id === editingRuleId)) clearRuleEditMode();
       state.pools = state.pools.filter(p => p.id !== id);
       state.rules = state.rules.filter(r => r.poolId !== id);
       render();
     };
     window.deleteCard = (id) => {
       if (!confirm('이 카드와 연결된 그룹·혜택·결제 내역이 함께 삭제됩니다. 진행할까요?')) return;
+      if (state.rules.some(r => r.cardId === id && r.id === editingRuleId)) clearRuleEditMode();
       state.cards = state.cards.filter(c => c.id !== id);
       state.pools = state.pools.filter(p => p.cardId !== id);
       state.rules = state.rules.filter(r => r.cardId !== id);
@@ -789,7 +863,7 @@
       document.getElementById('newCardName').value = '';
       document.getElementById('newCardExclusion').value = '';
       resetPoolTierRows(minSpend);
-      resetRuleTierRows(minSpend);
+      clearRuleEditMode(id);
       render();
     });
 
@@ -827,6 +901,25 @@
         rate: Math.max(0.1, Math.min(100, Number(row.querySelector('.rule-tier-rate').value || 0.1)))
       })).sort((a, b) => a.minSpend - b.minSpend);
 
+      if (editingRuleId) {
+        const idx = state.rules.findIndex(r => r.id === editingRuleId);
+        if (idx !== -1) {
+          state.rules[idx] = {
+            ...state.rules[idx],
+            cardId: pool.cardId,
+            poolId: pool.id,
+            category,
+            maxCount,
+            rateTiers
+          };
+          state.txs = state.txs.map(t => t.ruleId === editingRuleId ? { ...t, cardId: pool.cardId, category } : t);
+        }
+        state.selectedCardId = pool.cardId;
+        clearRuleEditMode(pool.cardId);
+        render();
+        return;
+      }
+
       state.rules.push({
         id: 'r_' + Date.now(),
         cardId: pool.cardId,
@@ -836,9 +929,12 @@
         rateTiers
       });
       state.selectedCardId = pool.cardId;
-      document.getElementById('ruleCat').value = '';
-      const card = state.cards.find(c => c.id === pool.cardId);
-      resetRuleTierRows(card?.minSpend ?? 300000);
+      clearRuleEditMode(pool.cardId);
+      render();
+    });
+
+    document.getElementById('cancelRuleEditBtn').addEventListener('click', () => {
+      clearRuleEditMode();
       render();
     });
 
@@ -881,6 +977,7 @@
 
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (!confirm('등록한 카드·통합 그룹·혜택·결제 내역을 모두 비울까요?')) return;
+      clearRuleEditMode();
       state = defaultState();
       render();
     });
