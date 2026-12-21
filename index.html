@@ -54,6 +54,24 @@
       padding: 14px;
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .month-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .badge {
       font-size: 12px;
       padding: 4px 8px;
@@ -109,6 +127,7 @@
       padding: 10px 12px;
     }
     input, select { width: 100%; background: #fff; }
+    input[type="month"] { width: auto; padding: 6px 10px; font-size: 13px; }
     input[type="color"] { padding: 4px; height: 42px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
@@ -149,7 +168,7 @@
     .tx-item:last-child { border-bottom: none; }
     .tabs { display: flex; gap: 8px; }
     .tabs button { flex: 1; }
-    .tabs button.inactive { background: #e5e7eb; color: #3730a3; }
+    .tabs button.inactive { background: #e5e7eb; color: #374151; }
 
     .card-strip {
       display: flex;
@@ -235,6 +254,15 @@
   </header>
 
   <div class="container">
+    <div class="month-bar">
+      <button type="button" class="secondary sm" id="prevMonthBtn">◀ 이전달</button>
+      <div class="month-label">
+        <span id="currentMonthText">2026-12</span>
+        <input type="month" id="monthPicker" aria-label="관리할 월 선택" />
+      </div>
+      <button type="button" class="secondary sm" id="nextMonthBtn">다음달 ▶</button>
+    </div>
+
     <div class="tabs">
       <button id="tabHome" type="button">현황·결제</button>
       <button id="tabRules" class="inactive" type="button">카드·혜택 관리</button>
@@ -246,7 +274,7 @@
       <div class="card" id="homeMainCard">
         <div class="row">
           <div>
-            <div class="muted">선택된 카드</div>
+            <div class="muted">선택된 카드 (<span id="homeMonthLabel">2026-12</span>)</div>
             <strong id="selectedCardTitle" style="font-size: 16px;">등록된 카드 없음</strong>
           </div>
           <span id="perfBadge" class="badge warn">미등록</span>
@@ -256,11 +284,15 @@
 
         <div id="perfSection" style="margin-top: 10px; display:none;">
           <div class="row">
-            <span class="muted">입력한 전월 실적 (혜택 적용 기준)</span>
+            <span class="muted">전월 실적 (혜택 적용 기준)</span>
             <div class="row" style="gap: 6px;">
               <strong id="perfText">0원</strong>
               <button id="editPrevSpendBtn" type="button" class="secondary sm">수정</button>
             </div>
+          </div>
+          <div class="row" style="margin-top: 4px;">
+            <span class="muted">이번 달 결제 합계</span>
+            <span id="monthSpendText" style="font-weight: 600;">0원</span>
           </div>
           <div class="row" style="margin-top: 4px;">
             <span class="muted">기본 전월 실적 기준</span>
@@ -274,20 +306,26 @@
       <div class="card" id="benefitsBox"></div>
 
       <div class="card" id="txFormCard">
-        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (전월 실적 기준 통합 한도 차감)</h3>
+        <h3 style="margin: 0 0 10px; font-size: 15px;">결제 추가 (월별 통합 한도 차감)</h3>
         <div class="grid-2">
+          <div>
+            <label for="txMonthInput">결제월</label>
+            <input id="txMonthInput" type="month" />
+          </div>
           <div>
             <label for="categorySelect">업종/혜택</label>
             <select id="categorySelect"></select>
           </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
           <div>
             <label for="amountInput">결제 금액(원)</label>
             <input id="amountInput" type="number" step="1000" min="1000" placeholder="예: 35000" />
           </div>
-        </div>
-        <div style="margin-top: 10px;">
-          <label for="merchantInput">가맹점명</label>
-          <input id="merchantInput" type="text" placeholder="예: 서울약국, OO학원, 국세청" />
+          <div>
+            <label for="merchantInput">가맹점명</label>
+            <input id="merchantInput" type="text" placeholder="예: 서울약국, OO학원" />
+          </div>
         </div>
         <label class="checkbox-container">
           <input type="checkbox" id="excludeFromPerformance">
@@ -297,7 +335,10 @@
       </div>
 
       <div class="card">
-        <h3 style="margin: 0 0 6px; font-size: 15px;">최근 결제 내역</h3>
+        <div class="row" style="margin-bottom: 6px;">
+          <h3 style="margin: 0; font-size: 15px;"><span id="txListMonthLabel">2026-12</span> 결제 내역</h3>
+          <span class="muted" id="txMonthSummary">0건 · 혜택 0원</span>
+        </div>
         <div id="txList"></div>
       </div>
     </section>
@@ -323,7 +364,7 @@
           </div>
         </div>
         <div style="margin-top: 10px;">
-          <label for="newCardPrevSpend">전월 실적(원) — 이번 달 혜택 계산 기준</label>
+          <label for="newCardPrevSpend">전월 실적(원) — 선택된 월(<span class="js-active-month">2026-12</span>) 기준</label>
           <input id="newCardPrevSpend" type="number" step="10000" min="0" value="0" placeholder="예: 500000" />
         </div>
         <div style="margin-top: 10px;">
@@ -402,12 +443,20 @@
   <script>
     const MAX_CARDS = 10;
     const OTHER_RULE_VALUE = '__OTHER__';
-    const STORAGE_KEY = 'card_benefit_tracker_custom10_v4';
+    const DEFAULT_MONTH = '2026-12';
+    const STORAGE_KEY = 'card_benefit_tracker_custom10_v5';
 
     let editingRuleId = null;
 
+    function shiftMonth(ym, delta) {
+      const [y, m] = String(ym || DEFAULT_MONTH).split('-').map(Number);
+      const d = new Date(y || 2026, (m || 12) - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
     function defaultState() {
       return {
+        activeMonth: DEFAULT_MONTH,
         selectedCardId: null,
         cards: [],
         pools: [],
@@ -433,17 +482,22 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('card_benefit_tracker_custom10_v3');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('card_benefit_tracker_custom10_v4');
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
         return {
+          activeMonth: parsed.activeMonth || DEFAULT_MONTH,
           selectedCardId: parsed.selectedCardId ?? null,
           cards: Array.isArray(parsed.cards)
-            ? parsed.cards.slice(0, MAX_CARDS).map(c => ({ ...c, prevSpend: Math.max(0, Number(c.prevSpend || 0)) }))
+            ? parsed.cards.slice(0, MAX_CARDS).map(c => ({
+                ...c,
+                prevSpend: Math.max(0, Number(c.prevSpend || 0)),
+                prevSpendByMonth: typeof c.prevSpendByMonth === 'object' && c.prevSpendByMonth ? c.prevSpendByMonth : {}
+              }))
             : [],
           pools: Array.isArray(parsed.pools) ? parsed.pools : [],
           rules: Array.isArray(parsed.rules) ? parsed.rules.map(r => ({ ...r, rateTiers: normalizeRateTiers(r) })) : [],
-          txs: Array.isArray(parsed.txs) ? parsed.txs : []
+          txs: Array.isArray(parsed.txs) ? parsed.txs.map(t => ({ ...t, month: t.month || DEFAULT_MONTH })) : []
         };
       } catch {
         return defaultState();
@@ -454,8 +508,29 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function getCardPrevSpend(card) {
-      return Math.max(0, Number(card?.prevSpend || 0));
+    function getCardPrevSpend(card, month) {
+      if (!card) return 0;
+      const map = card.prevSpendByMonth || {};
+      if (Object.prototype.hasOwnProperty.call(map, month)) {
+        return Math.max(0, Number(map[month] || 0));
+      }
+      return Math.max(0, Number(card.prevSpend || 0));
+    }
+
+    function setCardPrevSpend(card, month, value) {
+      if (!card.prevSpendByMonth) card.prevSpendByMonth = {};
+      card.prevSpendByMonth[month] = Math.max(0, Math.round(Number(value || 0)));
+      card.prevSpend = card.prevSpendByMonth[month];
+    }
+
+    function getMonthTxs(month) {
+      return state.txs.filter(t => (t.month || DEFAULT_MONTH) === month);
+    }
+
+    function getCardMonthSpend(cardId, month) {
+      return getMonthTxs(month)
+        .filter(t => t.cardId === cardId && !t.isExcluded)
+        .reduce((sum, t) => sum + t.amount, 0);
     }
 
     function resolvePoolTier(pool, spend) {
@@ -480,10 +555,10 @@
       return { active, next, rateTiers };
     }
 
-    function getPoolUsage(pool, spend, txs) {
+    function getPoolUsage(pool, spend, monthTxs) {
       const { active, next, tiers } = resolvePoolTier(pool, spend);
       const poolRuleIds = new Set(state.rules.filter(r => r.poolId === pool.id).map(r => r.id));
-      const matchedTxs = txs.filter(t => t.cardId === pool.cardId && poolRuleIds.has(t.ruleId));
+      const matchedTxs = monthTxs.filter(t => t.cardId === pool.cardId && poolRuleIds.has(t.ruleId));
       const usedDiscount = matchedTxs.reduce((sum, t) => sum + t.discount, 0);
       const cap = active ? active.cap : 0;
       const cappedUsed = active ? Math.min(usedDiscount, cap) : 0;
@@ -613,6 +688,19 @@
     }
 
     function render() {
+      const month = state.activeMonth || DEFAULT_MONTH;
+      const monthTxs = getMonthTxs(month);
+      document.getElementById('currentMonthText').textContent = month;
+      document.getElementById('monthPicker').value = month;
+      document.getElementById('homeMonthLabel').textContent = month;
+      document.getElementById('txListMonthLabel').textContent = month;
+      document.querySelectorAll('.js-active-month').forEach(el => { el.textContent = month; });
+
+      const txMonthInput = document.getElementById('txMonthInput');
+      if (!txMonthInput.dataset.touched) {
+        txMonthInput.value = month;
+      }
+
       const count = state.cards.length;
       document.getElementById('slotCounter').textContent = `카드 ${count}/${MAX_CARDS}`;
       document.getElementById('cardCountHint').textContent = `${count} / ${MAX_CARDS}개 사용 중`;
@@ -626,7 +714,7 @@
       const strip = document.getElementById('cardStrip');
       strip.innerHTML = count
         ? state.cards.map(c => {
-            const sp = getCardPrevSpend(c);
+            const sp = getCardPrevSpend(c, month);
             const ok = sp >= c.minSpend;
             return `
               <div class="mini-card ${c.id === card?.id ? 'active' : ''}" onclick="selectCard('${c.id}')">
@@ -658,13 +746,15 @@
           </div>
         `;
         document.getElementById('txList').innerHTML = '<div class="muted">결제 내역이 없습니다.</div>';
+        document.getElementById('txMonthSummary').textContent = '0건 · 혜택 0원';
       } else {
         txFormCard.style.display = '';
         perfSection.style.display = '';
-        const spend = getCardPrevSpend(card);
+        const prevSpend = getCardPrevSpend(card, month);
+        const monthSpend = getCardMonthSpend(card.id, month);
         const target = card.minSpend;
-        const ok = spend >= target;
-        const pct = target > 0 ? Math.min(100, Math.round((spend / target) * 100)) : 100;
+        const ok = prevSpend >= target;
+        const pct = target > 0 ? Math.min(100, Math.round((prevSpend / target) * 100)) : 100;
 
         document.getElementById('selectedCardTitle').textContent = card.name;
         document.getElementById('perfBadge').textContent = ok ? '실적 충족' : `실적 부족 (${pct}%)`;
@@ -677,20 +767,21 @@
           excBox.style.display = 'none';
         }
 
-        document.getElementById('perfText').textContent = fmt(spend);
+        document.getElementById('perfText').textContent = fmt(prevSpend);
+        document.getElementById('monthSpendText').textContent = fmt(monthSpend);
         document.getElementById('minSpendTarget').textContent = fmt(target);
         document.getElementById('perfProgressBar').style.width = pct + '%';
         document.getElementById('perfBarWrap').className = `bar ${ok ? 'ok' : 'warn'}`;
         document.getElementById('perfDiffText').textContent = ok
-          ? `기본 기준을 ${fmt(spend - target)} 초과 달성했습니다.`
-          : `기본 실적까지 ${fmt(target - spend)} 부족합니다. (수정 버튼으로 전월 실적 입력 가능)`;
+          ? `기본 기준을 ${fmt(prevSpend - target)} 초과 달성했습니다.`
+          : `기본 실적까지 ${fmt(target - prevSpend)} 부족합니다.`;
 
         const cardPools = state.pools.filter(p => p.cardId === card.id);
         const cardRules = state.rules.filter(r => r.cardId === card.id);
 
         const catSelect = document.getElementById('categorySelect');
         const ruleOptions = cardRules.map(r => {
-          const rateInfo = resolveRuleRate(r, spend);
+          const rateInfo = resolveRuleRate(r, prevSpend);
           const pool = state.pools.find(p => p.id === r.poolId);
           const rateLabel = rateInfo.active ? `${rateInfo.active.rate}%` : '실적 미달';
           return `<option value="${r.id}">${escapeHtml(r.category)} (${rateLabel} · ${escapeHtml(pool?.name || '통합')})</option>`;
@@ -699,14 +790,14 @@
         catSelect.innerHTML = ruleOptions.join('');
 
         benefitsBox.innerHTML = cardPools.length
-          ? '<h3 style="margin:0 0 10px;font-size:15px;">통합 할인 한도 현황</h3>' + cardPools.map(p => {
-              const usage = getPoolUsage(p, spend, state.txs);
+          ? `<h3 style="margin:0 0 10px;font-size:15px;">${month} 통합 할인 한도 현황</h3>` + cardPools.map(p => {
+              const usage = getPoolUsage(p, prevSpend, monthTxs);
               const barPct = usage.cap > 0 ? Math.min(100, Math.round((usage.usedDiscount / usage.cap) * 100)) : 0;
               const members = cardRules.filter(r => r.poolId === p.id);
               const memberHtml = members.length
                 ? members.map(r => {
-                    const rateInfo = resolveRuleRate(r, spend);
-                    const cnt = state.txs.filter(t => t.cardId === card.id && t.ruleId === r.id).length;
+                    const rateInfo = resolveRuleRate(r, prevSpend);
+                    const cnt = monthTxs.filter(t => t.cardId === card.id && t.ruleId === r.id).length;
                     const cntText = r.maxCount > 0 ? `${cnt}/${r.maxCount}회` : `${cnt}회`;
                     const rateText = rateInfo.active ? `${rateInfo.active.rate}%` : '미달';
                     return `<span class="tier-chip ${rateInfo.active ? 'active' : ''}">${escapeHtml(r.category)} ${rateText} (${cntText})</span>`;
@@ -716,7 +807,7 @@
                 const isAct = usage.active && usage.active.minSpend === t.minSpend;
                 return `<span class="tier-chip ${isAct ? 'active' : ''}">${fmt(t.minSpend)}↑ 한도 ${fmt(t.cap)}</span>`;
               }).join('');
-              const nextHint = usage.next ? ` · 다음 한도 구간(${fmt(usage.next.minSpend)}↑)까지 ${fmt(usage.next.minSpend - spend)} 남음` : '';
+              const nextHint = usage.next ? ` · 다음 한도 구간(${fmt(usage.next.minSpend)}↑)까지 ${fmt(usage.next.minSpend - prevSpend)} 남음` : '';
 
               return `
                 <div class="pool-card">
@@ -726,7 +817,7 @@
                   </div>
                   <div class="muted" style="margin-top:4px;">남은 통합 한도 <strong>${fmt(usage.remainingDiscount)}</strong> · 사용 ${fmt(usage.usedDiscount)} / ${fmt(usage.cap)}</div>
                   <div class="bar"><i style="width:${barPct}%"></i></div>
-                  <div class="muted" style="font-size:11px;">${usage.met ? '전월 실적 기준 적용 중' : '전월 실적 미달로 할인 미적용'}${nextHint}</div>
+                  <div class="muted" style="font-size:11px;">${usage.met ? `${month} 한도 차감 중` : '전월 실적 미달로 할인 미적용'}${nextHint}</div>
                   <div class="tier-chips">${memberHtml}</div>
                   <div class="tier-chips">${tierChips}</div>
                 </div>
@@ -734,8 +825,11 @@
             }).join('')
           : '<div class="muted">이 카드에 등록된 통합 한도 그룹이 없습니다. "카드·혜택 관리" 탭에서 추가해 주세요.</div>';
 
-        const cardTxs = state.txs.filter(t => t.cardId === card.id);
-        document.getElementById('txList').innerHTML = cardTxs.length ? cardTxs.map(t => `
+        const cardMonthTxs = monthTxs.filter(t => t.cardId === card.id);
+        const totalDiscount = cardMonthTxs.reduce((sum, t) => sum + t.discount, 0);
+        document.getElementById('txMonthSummary').textContent = `${cardMonthTxs.length}건 · 혜택 ${fmt(totalDiscount)}`;
+
+        document.getElementById('txList').innerHTML = cardMonthTxs.length ? cardMonthTxs.map(t => `
           <div class="tx-item">
             <div>
               <div>
@@ -747,7 +841,7 @@
             </div>
             <button class="danger sm" onclick="deleteTx('${t.id}')">삭제</button>
           </div>
-        `).join('') : '<div class="muted">아직 결제 기록이 없습니다.</div>';
+        `).join('') : `<div class="muted">${month} 결제 기록이 없습니다.</div>`;
       }
 
       const poolCardSelect = document.getElementById('poolCardSelect');
@@ -771,7 +865,7 @@
           <div class="tx-item">
             <div>
               <div><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c.color};margin-right:6px;"></span><strong>${escapeHtml(c.name)}</strong></div>
-              <div class="muted">전월 실적 <strong>${fmt(getCardPrevSpend(c))}</strong> · 기본 기준 ${fmt(c.minSpend)}${c.exclusion ? ` · 제외: ${escapeHtml(c.exclusion)}` : ''}</div>
+              <div class="muted">${month} 전월실적 <strong>${fmt(getCardPrevSpend(c, month))}</strong> · 기본 기준 ${fmt(c.minSpend)}${c.exclusion ? ` · 제외: ${escapeHtml(c.exclusion)}` : ''}</div>
             </div>
             <div class="btn-group">
               <button class="secondary sm" onclick="editCardPrevSpend('${c.id}')">실적</button>
@@ -820,17 +914,40 @@
       saveState();
     }
 
+    function changeActiveMonth(nextMonth) {
+      if (!/^\d{4}-\d{2}$/.test(nextMonth)) return;
+      state.activeMonth = nextMonth;
+      const txMonthInput = document.getElementById('txMonthInput');
+      txMonthInput.value = nextMonth;
+      delete txMonthInput.dataset.touched;
+      render();
+    }
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      changeActiveMonth(shiftMonth(state.activeMonth, -1));
+    });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      changeActiveMonth(shiftMonth(state.activeMonth, 1));
+    });
+    document.getElementById('monthPicker').addEventListener('change', (e) => {
+      changeActiveMonth(e.target.value);
+    });
+    document.getElementById('txMonthInput').addEventListener('change', (e) => {
+      if (e.target.value) e.target.dataset.touched = '1';
+    });
+
     document.getElementById('poolCardSelect').addEventListener('change', render);
 
     window.selectCard = (id) => { state.selectedCardId = id; render(); };
     window.editCardPrevSpend = (id) => {
       const card = state.cards.find(c => c.id === id);
       if (!card) return;
-      const input = prompt(`[${card.name}]의 전월 실적(원)을 입력하세요.`, String(getCardPrevSpend(card)));
+      const month = state.activeMonth || DEFAULT_MONTH;
+      const input = prompt(`[${card.name}]의 ${month} 기준 전월 실적(원)을 입력하세요.`, String(getCardPrevSpend(card, month)));
       if (input === null) return;
       const value = Number(String(input).replace(/,/g, '').trim());
       if (Number.isNaN(value) || value < 0) return alert('0 이상의 숫자를 입력하세요.');
-      card.prevSpend = Math.round(value);
+      setCardPrevSpend(card, month, value);
       render();
     };
     document.getElementById('editPrevSpendBtn').addEventListener('click', () => {
@@ -884,7 +1001,8 @@
       if (!name) return alert('카드명을 입력하세요.');
 
       const id = 'c_' + Date.now();
-      state.cards.push({ id, name, minSpend, prevSpend, color, exclusion });
+      const month = state.activeMonth || DEFAULT_MONTH;
+      state.cards.push({ id, name, minSpend, prevSpend, prevSpendByMonth: { [month]: prevSpend }, color, exclusion });
       state.selectedCardId = id;
       document.getElementById('newCardName').value = '';
       document.getElementById('newCardPrevSpend').value = '0';
@@ -967,6 +1085,7 @@
 
     document.getElementById('addTxBtn').addEventListener('click', () => {
       const card = state.cards.find(c => c.id === state.selectedCardId);
+      const txMonth = document.getElementById('txMonthInput').value || state.activeMonth || DEFAULT_MONTH;
       const selectedValue = document.getElementById('categorySelect').value;
       const amount = Number(document.getElementById('amountInput').value || 0);
       const merchant = document.getElementById('merchantInput').value.trim();
@@ -977,6 +1096,7 @@
       if (selectedValue === OTHER_RULE_VALUE) {
         state.txs.unshift({
           id: 't_' + Date.now(),
+          month: txMonth,
           cardId: card.id,
           ruleId: OTHER_RULE_VALUE,
           category: '기타',
@@ -985,6 +1105,8 @@
           discount: 0,
           isExcluded
         });
+        state.activeMonth = txMonth;
+        delete document.getElementById('txMonthInput').dataset.touched;
         document.getElementById('amountInput').value = '';
         document.getElementById('merchantInput').value = '';
         document.getElementById('excludeFromPerformance').checked = false;
@@ -996,10 +1118,11 @@
       if (!rule) return alert('업종을 확인하세요.');
 
       const pool = state.pools.find(p => p.id === rule.poolId);
-      const spend = getCardPrevSpend(card);
-      const usage = pool ? getPoolUsage(pool, spend, state.txs) : { met: false, remainingDiscount: 0, cap: 0 };
-      const rateInfo = resolveRuleRate(rule, spend);
-      const usedCount = state.txs.filter(t => t.cardId === card.id && t.ruleId === rule.id).length;
+      const prevSpend = getCardPrevSpend(card, txMonth);
+      const monthTxs = getMonthTxs(txMonth);
+      const usage = pool ? getPoolUsage(pool, prevSpend, monthTxs) : { met: false, remainingDiscount: 0, cap: 0 };
+      const rateInfo = resolveRuleRate(rule, prevSpend);
+      const usedCount = monthTxs.filter(t => t.cardId === card.id && t.ruleId === rule.id).length;
       const countOk = rule.maxCount === 0 || usedCount < rule.maxCount;
 
       let discount = 0;
@@ -1007,19 +1130,20 @@
       if (!pool) {
         reason = '연결된 통합 한도 그룹이 없습니다.';
       } else if (!usage.met) {
-        reason = `입력한 전월 실적(${fmt(spend)})이 통합 한도 구간 기준에 미달합니다.`;
+        reason = `${txMonth} 전월 실적(${fmt(prevSpend)})이 통합 한도 구간 기준에 미달합니다.`;
       } else if (!rateInfo.active) {
-        reason = `입력한 전월 실적(${fmt(spend)})이 업종 할인율 구간 기준에 미달합니다.`;
+        reason = `${txMonth} 전월 실적(${fmt(prevSpend)})이 업종 할인율 구간 기준에 미달합니다.`;
       } else if (!countOk) {
-        reason = `월 횟수 제한(${rule.maxCount}회)을 초과했습니다.`;
+        reason = `${txMonth} 월 횟수 제한(${rule.maxCount}회)을 초과했습니다.`;
       } else if (usage.remainingDiscount <= 0) {
-        reason = `통합 월 한도(${fmt(usage.cap)})를 이미 모두 사용했습니다.`;
+        reason = `${txMonth} 통합 월 한도(${fmt(usage.cap)})를 이미 모두 사용했습니다.`;
       } else {
         discount = Math.min(Math.round(amount * (rateInfo.active.rate / 100)), usage.remainingDiscount);
       }
 
       state.txs.unshift({
         id: 't_' + Date.now(),
+        month: txMonth,
         cardId: card.id,
         ruleId: rule.id,
         category: rule.category,
@@ -1028,6 +1152,8 @@
         discount,
         isExcluded
       });
+      state.activeMonth = txMonth;
+      delete document.getElementById('txMonthInput').dataset.touched;
       document.getElementById('amountInput').value = '';
       document.getElementById('merchantInput').value = '';
       document.getElementById('excludeFromPerformance').checked = false;
