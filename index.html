@@ -768,14 +768,14 @@
       const strip = document.getElementById('cardStrip');
       strip.innerHTML = count
         ? state.cards.map(c => {
-            const sp = getCardPrevSpend(c, month);
-            const ok = sp >= c.minSpend;
+            const monthSp = getCardMonthSpend(c.id, month);
+            const ok = monthSp >= c.minSpend;
             return `
               <div class="mini-card ${c.id === card?.id ? 'active' : ''}" onclick="selectCard('${c.id}')">
                 <div class="swatch" style="background:${c.color};"></div>
                 <div class="name">${escapeHtml(c.name)}</div>
-                <div class="amt">${fmt(sp)}</div>
-                <div class="st ${ok ? 'ok' : 'warn'}">${ok ? '실적 충족 ✓' : '실적 부족'}</div>
+                <div class="amt">${fmt(monthSp)}</div>
+                <div class="st ${ok ? 'ok' : 'warn'}">${ok ? '당월 충족 ✓' : '당월 부족'}</div>
               </div>
             `;
           }).join('')
